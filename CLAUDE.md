@@ -49,7 +49,7 @@ Budget is **$0**. Use only free tiers. Never add a paid service or a live AI cal
 Starting share `p` by seed tier: Student 30%, Intern 10%, Junior 3%, Senior 0.5%, Edge Case 0.05%.
 
 Blended share for an answer: `share = (c + 200·p) / (n + 200)`
-where `c` = players who gave this answer, `n` = total accepted plays of the prompt.
+where `c` = players who gave this answer, `n` = total accepted plays of the prompt, both summed over every day the question has been played.
 
 Tier from blended share: ≥20% Student · 5–20% Intern · 1–5% Junior · 0.1–1% Senior · <0.1% Edge Case.
 Too Clever: seed tier was Junior or Senior but real share ≥5%.
@@ -58,12 +58,16 @@ During the day, score with current blended shares (provisional). The nightly fin
 
 ## Data model (Supabase)
 
-- `prompts`: id, play_date (date), position (1–7), text, category, pool_id (nullable; variations share an answer pool)
-- `answers`: id, prompt_id or pool_id, canonical, aliases text[], seed_tier, final_tier (nullable)
-- `answer_counts`: prompt_id, answer_id, count (increment on each accepted answer; no per-player rows)
+- `answer_pools`: id, name (shared answer list for prompt variations)
+- `questions`: id, text (unique), category, pool_id (nullable; variations share an answer pool). Reusable content.
+- `prompts`: id, play_date (date), position (1–7), question_id. The daily schedule; a returning prompt is a new row for the same question.
+- `answers`: id, question_id or pool_id (exactly one), canonical, aliases text[], seed_tier
+- `answer_counts`: prompt_id, answer_id, count, final_tier (nullable). One row per daily prompt × answer; increment on each accepted answer (no per-player rows). `final_tier` is set by the nightly finalize, per day.
 - `rejected_answers`: prompt_id, raw_text, count, status (`pending` | `approved` | `rejected`)
 
-Row Level Security: the public (anon) role can read only today's `prompts` (text, category, position). No public access to `answers`, `answer_counts` or `rejected_answers`.
+A question's history is the sum of `answer_counts` over every prompt with that `question_id`, so returning prompts keep their counts. Variations that share a pool share answers, not counts.
+
+Row Level Security: the public (anon) role can read only today's `prompts` (id, play_date, position, question_id) and today's `questions` (id, text, category). No public access to `answer_pools`, `answers`, `answer_counts` or `rejected_answers`.
 
 ## API routes
 
@@ -101,7 +105,7 @@ Answer lists are built offline (Claude chat, Wikidata, Wikipedia lists, GitHub L
   "answers": [{ "canonical": "YouTube", "aliases": ["yt"], "seed_tier": "student" }] }
 ```
 
-Prompts may return after a 6-month cooldown and keep their counts.
+Prompts may return after a 6-month cooldown and keep their counts: the seed script reuses the existing `questions` row (matched by text) and adds a new `prompts` row. The cooldown is checked by the seed script, not the database.
 
 ## Out of scope for the MVP
 

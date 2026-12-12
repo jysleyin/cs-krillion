@@ -6,13 +6,16 @@ Database schema for Edge Case. Config for the Supabase CLI is in `config.jsonc`;
 
 | Table | What it holds | Public access |
 | --- | --- | --- |
-| `prompts` | 7 prompts per `play_date` (America/New_York day) | Today's rows only; columns `id, play_date, position, text, category` |
-| `answer_pools` | Shared answer lists for prompt variations | None |
-| `answers` | Canonical name, aliases, seed/final tier; owned by one prompt **or** one pool | None |
-| `answer_counts` | Accepted-answer counts per prompt × answer | None |
+| `questions` | Reusable prompt content: text, category, optional pool | Only questions scheduled today; columns `id, text, category` |
+| `prompts` | Daily schedule: 7 per `play_date` (America/New_York day), each pointing at a question | Today's rows only; columns `id, play_date, position, question_id` |
+| `answer_pools` | Shared answer lists for question variations | None |
+| `answers` | Canonical name, aliases, seed tier; owned by one question **or** one pool | None |
+| `answer_counts` | Accepted-answer counts and final tier per daily prompt × answer | None |
 | `rejected_answers` | Unmatched guesses for review | None |
 
-Server code uses the service role key, which bypasses RLS. Public (anon) queries must name columns; `select *` on `prompts` is denied.
+A returning prompt is a new `prompts` row for the same question. A question's history (for rarity scoring) is the sum of `answer_counts` across all its prompts.
+
+Server code uses the service role key, which bypasses RLS. Public (anon) queries must name columns; `select *` on `prompts` or `questions` is denied. Example public query: `prompts?select=id,position,questions(text,category)`.
 
 ## Apply to your Supabase project
 
