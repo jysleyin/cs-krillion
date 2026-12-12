@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens (see CLAUDE.md → UI and art direction).
+ * Each --color-* becomes a Tailwind utility: bg-panel, text-ink-muted,
+ * border-panel-border, bg-accent text-accent-ink, text-danger, etc.
+ */
+@theme {
+  /* Sky / background */
+  --color-sky-deep: #070b16;
+  --color-sky: #0a1230;
+
+  /* Panels */
+  --color-panel: #0f1730;
+  --color-panel-border: #23305a;
+
+  /* Text */
+  --color-ink: #e8ecf8;
+  --color-ink-muted: #9aa6c8;
+
+  /* Accent (buttons use accent-ink text on accent background) */
+  --color-accent: #5eead4;
+  --color-accent-ink: #062a26;
+
+  /* Timer / error */
+  --color-danger: #ff7a59;
+}
+
+/* Fonts come from next/font CSS variables set on <html>, so use `inline`. */
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-pixel: var(--font-silkscreen), ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-sky-deep text-ink font-sans;
+  }
+
+  /* Prompts, labels, numbers and buttons use the pixel font. */
+  button {
+    @apply font-pixel;
+  }
+}
+
+/* For pixel-art images, canvases and SVGs: no smoothing. */
+@utility pixelated {
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+}
