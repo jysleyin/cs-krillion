@@ -37,9 +37,9 @@ Budget is **$0**. Use only free tiers. Never add a paid service or a live AI cal
 
 ## Answer checking (server only)
 
-1. Normalize input: lowercase, trim, strip punctuation and spaces.
+1. Normalize input: lowercase, remove accents, strip punctuation and spaces. Spell out meaningful symbols first so C, C++ and C# stay distinct (`+`→plus, `#`→sharp, `&`→and, leading `.`→dot).
 2. Exact match against the prompt's canonical names + aliases.
-3. Else fuzzy match with `pg_trgm` similarity (start with threshold 0.4; tune).
+3. Else fuzzy match: trigram similarity (pg_trgm's formula, computed in TypeScript; threshold 0.4) or a small typo distance (1 edit, 2 for 8+ characters). No fuzzy match for inputs under 4 characters or lengths more than 1.5× apart; reject if two answers are about equally close.
 4. Else reject, and record the raw text in `rejected_answers`.
 
 **Answer lists must never reach the browser.** Only the server route reads them with the service role key.
@@ -49,10 +49,10 @@ Budget is **$0**. Use only free tiers. Never add a paid service or a live AI cal
 Starting share `p` by seed tier: Student 30%, Intern 10%, Junior 3%, Senior 0.5%, Edge Case 0.05%.
 
 Blended share for an answer: `share = (c + 200·p) / (n + 200)`
-where `c` = players who gave this answer, `n` = total accepted plays of the prompt, both summed over every day the question has been played.
+where `c` = players who gave this answer, `n` = total accepted plays of the prompt, both summed over every day the question has been played and counted **before** the current guess (so the first player gets the seed tier).
 
 Tier from blended share: ≥20% Student · 5–20% Intern · 1–5% Junior · 0.1–1% Senior · <0.1% Edge Case.
-Too Clever: seed tier was Junior or Senior but real share ≥5%.
+Too Clever: seed tier was Junior or Senior but real share (`c/n`) ≥5%, once the question has at least 50 plays.
 
 During the day, score with current blended shares (provisional). The nightly finalize job recomputes tiers with all of that day's answers and stores final tiers.
 
@@ -72,7 +72,7 @@ Row Level Security: the public (anon) role can read only today's `prompts` (id, 
 ## API routes
 
 - `GET /api/today` → today's 7 prompts (no answers)
-- `POST /api/guess` `{ promptId, text, deviceId }` → `{ accepted, canonical?, tier?, points? }`; rate-limit per device
+- `POST /api/guess` `{ promptId, text, deviceId }` → `{ accepted, answerId?, canonical?, tier?, points? }`; rate-limit per device and per IP; each device is counted at most once per prompt (SHA-256-hashed receipts in `guess_receipts`, purged after the day)
 - `GET /api/final?date=YYYY-MM-DD` → final tiers for that day's answers (client recomputes the final score)
 - `POST /api/finalize` (cron, secret-protected) → recompute final tiers for yesterday
 
