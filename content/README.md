@@ -1,3 +1,3 @@
 # Content
 
-Hand-reviewed prompt + answer JSON files for `scripts/seed.ts`. See CLAUDE.md → Content workflow.
+Prompt and answer files imported with `npm run seed`. Start from `_template.json`; the format and rules are in [CLAUDE.md](CLAUDE.md).
