@@ -1,0 +1,18 @@
+{
+  "$schema": "./schema.json",
+  "prompts": [
+    {
+      "date": "2027-01-05",
+      "position": 1,
+      "text": "Name a company acquired by Google",
+      "category": "Tech companies",
+      "answers": [
+        { "canonical": "YouTube", "aliases": ["YT"], "seed_tier": "student" },
+        { "canonical": "Android", "aliases": ["Android Inc"], "seed_tier": "intern" },
+        { "canonical": "DeepMind", "aliases": ["Google DeepMind"], "seed_tier": "junior" },
+        { "canonical": "Keyhole", "aliases": ["Keyhole Inc"], "seed_tier": "senior" },
+        { "canonical": "Urchin Software", "aliases": ["Urchin"], "seed_tier": "edge_case" }
+      ]
+    }
+  ]
+}

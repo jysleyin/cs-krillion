@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Edge Case content file",
+  "description": "Prompts to import with `npm run seed`. The seed script's validator (src/lib/content/parse.ts) is the source of truth; this schema gives editor hints.",
+  "type": "object",
+  "required": ["prompts"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "prompts": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/prompt" }
+    }
+  },
+  "definitions": {
+    "prompt": {
+      "type": "object",
+      "required": ["date", "position", "text", "category"],
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Play date (America/New_York), YYYY-MM-DD."
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7,
+          "description": "Order within the day, 1 to 7."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "The prompt. Reusing the exact text of an earlier question reuses its answers and counts (6-month cooldown)."
+        },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "pool": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Optional. Questions with the same pool name share one answer list (not counts)."
+        },
+        "answers": {
+          "type": "array",
+          "description": "Required for a new question. May be left out when repeating a question that already has answers.",
+          "items": { "$ref": "#/definitions/answer" }
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "required": ["canonical", "seed_tier"],
+      "additionalProperties": false,
+      "properties": {
+        "canonical": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Name shown to players."
+        },
+        "aliases": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "description": "Other names that count as this answer. Case, spacing, punctuation and accents are ignored automatically, so don't list those variants."
+        },
+        "seed_tier": {
+          "enum": ["student", "intern", "junior", "senior", "edge_case"],
+          "description": "Expected rarity before anyone plays: student ~30% of players, intern ~10%, junior ~3%, senior ~0.5%, edge_case ~0.05%."
+        }
+      }
+    }
+  }
+}
