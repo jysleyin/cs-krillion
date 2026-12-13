@@ -1,0 +1,246 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import type { AnswerEntry } from "@/lib/game/match";
+import {
+  handleGuess,
+  MAX_GUESS_LENGTH,
+  RATE_LIMITS,
+  sha256Hex,
+  validateGuess,
+  type GuessContext,
+  type GuessStore,
+  type PromptInfo,
+} from "@/lib/guess/handle-guess";
+
+const NOW = new Date("2026-12-13T17:00:00Z"); // 2026-12-13 in New York
+const TODAY = "2026-12-13";
+const DEVICE = "8f14e45f-ceea-4e7a-9b2c-6f1d3c2a1b00";
+const OTHER_DEVICE = "0b7c1e2a-3d4f-4a5b-8c6d-7e8f9a0b1c2d";
+
+/** In-memory store with the same semantics as the SQL functions. */
+class FakeStore implements GuessStore {
+  prompts = new Map<number, PromptInfo>();
+  answers: (AnswerEntry & { questionId?: number; poolId?: number })[] = [];
+  counts = new Map<string, number>(); // `${promptId}:${answerId}`
+  receipts = new Map<string, number>(); // `${promptId}:${deviceHash}` → answerId
+  rejected = new Map<string, number>(); // `${promptId}:${raw}`
+  rateCounts = new Map<string, number>();
+  calls: string[] = [];
+
+  async checkRateLimit(key: string, limit: number) {
+    this.calls.push(`rate:${key.split(":")[0]}`);
+    const n = (this.rateCounts.get(key) ?? 0) + 1;
+    this.rateCounts.set(key, n);
+    return n <= limit;
+  }
+  async getPrompt(id: number) {
+    return this.prompts.get(id) ?? null;
+  }
+  async getAnswers(questionId: number, poolId: number | null) {
+    return this.answers.filter(
+      (a) => a.questionId === questionId || (poolId !== null && a.poolId === poolId),
+    );
+  }
+  async recordAccepted(promptId: number, answerId: number, deviceHash: string) {
+    const rkey = `${promptId}:${deviceHash}`;
+    const previous = this.receipts.get(rkey);
+    const counted = previous === undefined;
+    if (counted) {
+      this.receipts.set(rkey, answerId);
+      const ckey = `${promptId}:${answerId}`;
+      this.counts.set(ckey, (this.counts.get(ckey) ?? 0) + 1);
+    }
+    const questionId = this.prompts.get(promptId)!.questionId;
+    let count = 0;
+    let total = 0;
+    for (const [key, n] of this.counts) {
+      const [pid, aid] = key.split(":").map(Number);
+      if (this.prompts.get(pid)?.questionId !== questionId) continue;
+      total += n;
+      if (aid === answerId) count += n;
+    }
+    total -= 1;
+    if (counted || previous === answerId) count -= 1;
+    return { counted, priorCount: Math.max(count, 0), priorTotal: Math.max(total, 0) };
+  }
+  async recordRejected(promptId: number, raw: string) {
+    const key = `${promptId}:${raw}`;
+    this.rejected.set(key, (this.rejected.get(key) ?? 0) + 1);
+  }
+}
+
+let store: FakeStore;
+let ctx: GuessContext;
+
+beforeEach(() => {
+  store = new FakeStore();
+  store.prompts.set(1, { id: 1, playDate: TODAY, questionId: 10, poolId: null });
+  store.prompts.set(2, { id: 2, playDate: "2026-12-12", questionId: 11, poolId: null });
+  store.prompts.set(3, { id: 3, playDate: TODAY, questionId: 12, poolId: 5 });
+  store.answers = [
+    { id: 100, questionId: 10, canonical: "JavaScript", aliases: ["JS"], seedTier: "student" },
+    { id: 101, questionId: 10, canonical: "Haskell", aliases: [], seedTier: "junior" },
+    { id: 102, questionId: 10, canonical: "Brainfuck", aliases: ["BF"], seedTier: "edge_case" },
+    { id: 200, poolId: 5, canonical: "YouTube", aliases: ["yt"], seedTier: "student" },
+  ];
+  ctx = { store, ip: "203.0.113.7", now: NOW, hash: sha256Hex };
+});
+
+const guess = (text: string, promptId = 1, deviceId = DEVICE) =>
+  handleGuess({ promptId, text, deviceId }, ctx);
+
+describe("validateGuess", () => {
+  it.each([
+    [null, "object"],
+    [[], "object"],
+    ["text", "object"],
+    [{ promptId: "1", text: "x", deviceId: DEVICE }, "promptId"],
+    [{ promptId: 0, text: "x", deviceId: DEVICE }, "promptId"],
+    [{ promptId: 1.5, text: "x", deviceId: DEVICE }, "promptId"],
+    [{ promptId: 1, text: 42, deviceId: DEVICE }, "text"],
+    [{ promptId: 1, text: "x".repeat(MAX_GUESS_LENGTH + 1), deviceId: DEVICE }, "at most"],
+    [{ promptId: 1, text: "x", deviceId: "not-a-uuid" }, "deviceId"],
+    [{ promptId: 1, text: "x" }, "deviceId"],
+  ])("rejects %j", (body, message) => {
+    const result = validateGuess(body);
+    expect(typeof result).toBe("string");
+    expect(result).toContain(message);
+  });
+
+  it("accepts a valid body and lowercases the device ID", () => {
+    expect(validateGuess({ promptId: 1, text: "JS", deviceId: DEVICE.toUpperCase() })).toEqual({
+      promptId: 1,
+      text: "JS",
+      deviceId: DEVICE,
+    });
+  });
+
+  it("allows text of exactly the maximum length", () => {
+    const body = { promptId: 1, text: "x".repeat(MAX_GUESS_LENGTH), deviceId: DEVICE };
+    expect(typeof validateGuess(body)).toBe("object");
+  });
+});
+
+describe("handleGuess", () => {
+  it("returns 400 for an invalid body without touching the store", async () => {
+    const r = await handleGuess({ promptId: 1 }, ctx);
+    expect(r.status).toBe(400);
+    expect(store.calls).toEqual([]);
+  });
+
+  it("accepts an exact answer and returns its tier and points", async () => {
+    const r = await guess("JavaScript");
+    expect(r).toEqual({
+      status: 200,
+      body: { accepted: true, answerId: 100, canonical: "JavaScript", tier: "student", points: 10 },
+    });
+    expect(store.counts.get("1:100")).toBe(1);
+  });
+
+  it("accepts aliases and typos", async () => {
+    expect((await guess("js")).body).toMatchObject({ accepted: true, canonical: "JavaScript" });
+    expect((await guess("Haskel", 1, OTHER_DEVICE)).body).toMatchObject({
+      accepted: true,
+      canonical: "Haskell",
+    });
+  });
+
+  it("gives the first player of a rare answer its seed tier", async () => {
+    expect((await guess("BF")).body).toMatchObject({ tier: "edge_case", points: 100 });
+  });
+
+  it("uses pool answers for pooled prompts", async () => {
+    expect((await guess("yt", 3)).body).toMatchObject({ accepted: true, answerId: 200 });
+  });
+
+  it("rejects a wrong answer and logs the trimmed raw text", async () => {
+    const r = await guess("  Cobol  ");
+    expect(r).toEqual({ status: 200, body: { accepted: false } });
+    expect(store.rejected.get("1:Cobol")).toBe(1);
+    await guess("Cobol", 1, OTHER_DEVICE);
+    expect(store.rejected.get("1:Cobol")).toBe(2);
+  });
+
+  it("does not log empty or symbol-only guesses", async () => {
+    for (const text of ["", "   ", "???"]) {
+      expect((await guess(text)).body).toEqual({ accepted: false });
+    }
+    expect(store.rejected.size).toBe(0);
+  });
+
+  it("counts a device only once per prompt", async () => {
+    await guess("JavaScript");
+    const replay = await guess("JavaScript");
+    expect(replay.body).toMatchObject({ accepted: true, tier: "student" });
+    expect(store.counts.get("1:100")).toBe(1);
+  });
+
+  it("scores against prior counts from other players", async () => {
+    // 60 other devices answer JavaScript first.
+    for (let i = 0; i < 60; i++) {
+      const id = `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+      await guess("JavaScript", 1, id);
+    }
+    // Haskell: prior count 0 of 60 → (0 + 6) / 260 ≈ 2.3% → Junior
+    expect((await guess("Haskell")).body).toMatchObject({ tier: "junior", points: 60 });
+  });
+
+  it("returns 404 for an unknown prompt", async () => {
+    expect((await guess("JavaScript", 999)).status).toBe(404);
+  });
+
+  it("returns 403 for a prompt from another day, without logging", async () => {
+    const r = await guess("anything", 2);
+    expect(r.status).toBe(403);
+    expect(store.rejected.size).toBe(0);
+  });
+
+  it("uses the New York date, not UTC", async () => {
+    // 03:00 UTC on Dec 14 is still Dec 13 in New York.
+    ctx.now = new Date("2026-12-14T03:00:00Z");
+    expect((await guess("JavaScript")).status).toBe(200);
+    ctx.now = new Date("2026-12-14T05:00:00Z");
+    expect((await guess("JavaScript")).status).toBe(403);
+  });
+
+  describe("rate limiting", () => {
+    it(`allows ${RATE_LIMITS.device.limit} guesses per device per window, then 429`, async () => {
+      for (let i = 0; i < RATE_LIMITS.device.limit; i++) {
+        expect((await guess("nope")).status).toBe(200);
+      }
+      const r = await guess("JavaScript");
+      expect(r.status).toBe(429);
+      expect(r.headers?.["Retry-After"]).toBe(String(RATE_LIMITS.device.windowSeconds));
+      expect(store.counts.size).toBe(0); // a blocked guess is never counted
+    });
+
+    it("limits by IP across devices", async () => {
+      for (let i = 0; i < RATE_LIMITS.ip.limit; i++) {
+        const id = `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+        expect((await guess("nope", 1, id)).status).toBe(200);
+      }
+      expect((await guess("nope", 1, OTHER_DEVICE)).status).toBe(429);
+    });
+
+    it("skips the IP limit when the IP is unknown", async () => {
+      ctx.ip = null;
+      await guess("JavaScript");
+      expect(store.calls).toEqual(["rate:device"]);
+    });
+
+    it("stores hashes, never the raw device ID or IP", async () => {
+      await guess("JavaScript");
+      const keys = [...store.rateCounts.keys(), ...store.receipts.keys()].join(" ");
+      expect(keys).not.toContain(DEVICE);
+      expect(keys).not.toContain("203.0.113.7");
+      expect(keys).toContain(await sha256Hex(DEVICE));
+    });
+  });
+});
+
+describe("sha256Hex", () => {
+  it("matches a known digest", async () => {
+    expect(await sha256Hex("abc")).toBe(
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    );
+  });
+});

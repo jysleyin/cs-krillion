@@ -1,0 +1,225 @@
+// Applies every migration in supabase/migrations to an in-memory Postgres
+// (PGlite) set up like the real project: Supabase's API roles exist, and new
+// tables get NO default privileges. Then checks access rules and the guess
+// functions.
+
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { PGlite } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+const MIGRATIONS = path.resolve(__dirname, "../../supabase/migrations");
+const HASH_A = "a".repeat(64);
+const HASH_B = "b".repeat(64);
+const HASH_C = "c".repeat(64);
+
+let db: PGlite;
+
+async function as<T = Record<string, unknown>>(role: string, sql: string, params: unknown[] = []) {
+  await db.exec(`set role ${role}`);
+  try {
+    return await db.query<T>(sql, params);
+  } finally {
+    await db.exec("reset role");
+  }
+}
+
+async function denied(role: string, sql: string, params: unknown[] = []) {
+  await expect(as(role, sql, params)).rejects.toThrow(/permission denied/);
+}
+
+beforeAll(async () => {
+  db = new PGlite({ extensions: { pg_trgm } });
+  await db.exec(`
+    create schema extensions;
+    create role anon nologin;
+    create role authenticated nologin;
+    create role service_role nologin bypassrls;
+    grant usage on schema public to anon, authenticated;
+    set search_path = public, extensions;
+  `);
+  const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort();
+  for (const file of files) {
+    await db.exec(readFileSync(path.join(MIGRATIONS, file), "utf8"));
+  }
+}, 60_000);
+
+beforeEach(async () => {
+  await db.exec(`
+    truncate public.answer_pools, public.questions, public.prompts, public.answers,
+      public.answer_counts, public.rejected_answers, public.guess_receipts,
+      public.rate_limits restart identity cascade;
+
+    insert into public.answer_pools (name) values ('google');                       -- pool 1
+    insert into public.questions (text, category) values ('Name a language', 'CS'); -- q1
+    insert into public.questions (text, category, pool_id)
+      values ('Name a Google acquisition', 'Tech', 1);                              -- q2
+    insert into public.prompts (play_date, position, question_id) values
+      ((now() at time zone 'America/New_York')::date - 200, 1, 1),                  -- p1: earlier play of q1
+      ((now() at time zone 'America/New_York')::date, 1, 1),                        -- p2: today, q1
+      ((now() at time zone 'America/New_York')::date, 2, 2);                        -- p3: today, q2 (pool)
+    insert into public.answers (question_id, canonical, seed_tier) values
+      (1, 'JavaScript', 'student'),                                                 -- a1
+      (1, 'Haskell', 'junior');                                                     -- a2
+    insert into public.answers (pool_id, canonical, seed_tier) values (1, 'YouTube', 'student'); -- a3
+  `);
+});
+
+type Accepted = { counted: boolean; prior_count: number; prior_total: number };
+const accept = (prompt: number, answer: number, hash: string) =>
+  as<Accepted>("service_role", "select * from public.record_accepted_answer($1, $2, $3)", [
+    prompt,
+    answer,
+    hash,
+  ]).then((r) => r.rows[0]);
+
+describe("record_accepted_answer", () => {
+  it("counts the first guess and returns zero prior counts", async () => {
+    expect(await accept(2, 1, HASH_A)).toEqual({ counted: true, prior_count: 0, prior_total: 0 });
+    const r = await db.query<{ count: number }>("select count from public.answer_counts");
+    expect(r.rows).toEqual([{ count: 1 }]);
+  });
+
+  it("returns prior counts from other players", async () => {
+    await accept(2, 1, HASH_A);
+    await accept(2, 1, HASH_B);
+    expect(await accept(2, 2, HASH_C)).toEqual({ counted: true, prior_count: 0, prior_total: 2 });
+    expect(await accept(2, 1, "d".repeat(64))).toMatchObject({ prior_count: 2, prior_total: 3 });
+  });
+
+  it("counts a device once per prompt, excluding its own earlier guess", async () => {
+    await accept(2, 1, HASH_B);
+    await accept(2, 1, HASH_A);
+    // Replaying the same answer: not counted, prior excludes its own count.
+    expect(await accept(2, 1, HASH_A)).toEqual({ counted: false, prior_count: 1, prior_total: 1 });
+    // A different answer from the same device: not counted either.
+    expect(await accept(2, 2, HASH_A)).toEqual({ counted: false, prior_count: 0, prior_total: 1 });
+    const total = await db.query<{ n: number }>("select sum(count)::int as n from public.answer_counts");
+    expect(total.rows[0].n).toBe(2);
+  });
+
+  it("includes earlier days of the same question (returning prompts keep counts)", async () => {
+    await accept(1, 1, HASH_A); // played 200 days ago
+    await accept(1, 1, HASH_B);
+    expect(await accept(2, 1, HASH_A)).toEqual({ counted: true, prior_count: 2, prior_total: 2 });
+  });
+
+  it("does not mix in counts from other questions", async () => {
+    await accept(3, 3, HASH_A);
+    expect(await accept(2, 1, HASH_B)).toMatchObject({ prior_total: 0 });
+  });
+
+  it("accepts pool answers for a pooled prompt", async () => {
+    expect(await accept(3, 3, HASH_A)).toMatchObject({ counted: true });
+  });
+
+  it("rejects an answer from another question", async () => {
+    await expect(accept(2, 3, HASH_A)).rejects.toThrow(/does not belong/);
+    await expect(accept(3, 1, HASH_A)).rejects.toThrow(/does not belong/);
+  });
+
+  it("rejects an unknown prompt", async () => {
+    await expect(accept(999, 1, HASH_A)).rejects.toThrow(/unknown prompt/);
+  });
+
+  it("rejects a device hash that isn't a SHA-256 hex digest", async () => {
+    await expect(accept(2, 1, "raw-device-id")).rejects.toThrow(/check/);
+  });
+});
+
+describe("record_rejected_answer", () => {
+  it("inserts, then increments", async () => {
+    const reject = (text: string) =>
+      as("service_role", "select public.record_rejected_answer(2, $1)", [text]);
+    await reject("Cobol");
+    await reject("Cobol");
+    await reject("Fortran");
+    const r = await db.query("select raw_text, count, status from public.rejected_answers order by raw_text");
+    expect(r.rows).toEqual([
+      { raw_text: "Cobol", count: 2, status: "pending" },
+      { raw_text: "Fortran", count: 1, status: "pending" },
+    ]);
+  });
+});
+
+describe("check_rate_limit", () => {
+  const check = (key: string, limit: number) =>
+    as<{ ok: boolean }>("service_role", "select public.check_rate_limit($1, $2, 60) as ok", [
+      key,
+      limit,
+    ]).then((r) => r.rows[0].ok);
+
+  it("allows up to the limit, then refuses", async () => {
+    expect(await check("device:x", 2)).toBe(true);
+    expect(await check("device:x", 2)).toBe(true);
+    expect(await check("device:x", 2)).toBe(false);
+  });
+
+  it("keeps keys separate", async () => {
+    await check("device:x", 1);
+    expect(await check("device:y", 1)).toBe(true);
+  });
+
+  it("rejects a non-positive limit", async () => {
+    await expect(check("k", 0)).rejects.toThrow(/positive/);
+  });
+});
+
+describe("purge_guess_state", () => {
+  it("removes past receipts and old counters, keeps today's", async () => {
+    await accept(1, 1, HASH_A); // past prompt
+    await accept(2, 1, HASH_A); // today
+    await db.exec(`insert into public.rate_limits (key, window_start, count)
+      values ('old', now() - interval '2 days', 5), ('new', now(), 1)`);
+    await as("service_role", "select public.purge_guess_state()");
+    const receipts = await db.query("select prompt_id from public.guess_receipts");
+    expect(receipts.rows).toEqual([{ prompt_id: 2 }]);
+    const limits = await db.query("select key from public.rate_limits");
+    expect(limits.rows).toEqual([{ key: "new" }]);
+  });
+});
+
+describe("access rules", () => {
+  const PRIVATE = [
+    "answers",
+    "answer_counts",
+    "rejected_answers",
+    "answer_pools",
+    "guess_receipts",
+    "rate_limits",
+  ];
+
+  for (const role of ["anon", "authenticated"]) {
+    it(`${role} cannot read private tables`, async () => {
+      for (const t of PRIVATE) await denied(role, `select count(*) from public.${t}`);
+    });
+
+    it(`${role} cannot call the guess functions`, async () => {
+      await denied(role, "select * from public.record_accepted_answer(2, 1, $1)", [HASH_A]);
+      await denied(role, "select public.record_rejected_answer(2, 'x')");
+      await denied(role, "select public.check_rate_limit('k', 5, 60)");
+      await denied(role, "select public.purge_guess_state()");
+    });
+
+    it(`${role} reads only today's prompts and questions`, async () => {
+      const r = await as<{ position: number; text: string }>(
+        role,
+        `select p.position, q.text from public.prompts p
+         join public.questions q on q.id = p.question_id order by p.position`,
+      );
+      expect(r.rows).toEqual([
+        { position: 1, text: "Name a language" },
+        { position: 2, text: "Name a Google acquisition" },
+      ]);
+      await denied(role, "select * from public.prompts");
+      await denied(role, "select pool_id from public.questions");
+    });
+  }
+
+  it("service_role can read and write every table", async () => {
+    for (const t of [...PRIVATE, "prompts", "questions"]) {
+      await expect(as("service_role", `select * from public.${t}`)).resolves.toBeDefined();
+    }
+  });
+});

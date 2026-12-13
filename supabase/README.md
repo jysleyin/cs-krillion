@@ -12,6 +12,12 @@ Database schema for Edge Case. Config for the Supabase CLI is in `config.jsonc`;
 | `answers` | Canonical name, aliases, seed tier; owned by one question **or** one pool | None |
 | `answer_counts` | Accepted-answer counts and final tier per daily prompt × answer | None |
 | `rejected_answers` | Unmatched guesses for review | None |
+| `guess_receipts` | One row per (daily prompt, hashed device), so each device is counted once per prompt; purged after the day | None |
+| `rate_limits` | Per-minute request counters for `/api/guess` (keys are hashed) | None |
+
+Server-only functions (service role only): `record_accepted_answer`, `record_rejected_answer`, `check_rate_limit`, `purge_guess_state` (call from the nightly job).
+
+Tests: `tests/db/migrations.test.ts` applies every migration to an in-memory Postgres (PGlite) with no default privileges, like this project, and checks access rules and the functions. Run with `npm test`.
 
 A returning prompt is a new `prompts` row for the same question. A question's history (for rarity scoring) is the sum of `answer_counts` across all its prompts.
 
