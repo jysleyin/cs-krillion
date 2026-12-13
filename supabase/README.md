@@ -36,3 +36,5 @@ npx supabase migration new <name>   # creates migrations/<timestamp>_<name>.sql
 ```
 
 Never edit a migration that has already been pushed; add a new one.
+
+**Grant access explicitly.** This project gives new tables no default privileges, to any role, including `service_role`. Every migration that creates a table must also enable RLS, `grant select, insert, update, delete on <table> to service_role`, and grant `anon`/`authenticated` only the columns they need. Otherwise server code gets "permission denied".
