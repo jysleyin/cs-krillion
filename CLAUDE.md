@@ -58,12 +58,7 @@ During the day, score with current blended shares (provisional). The nightly fin
 
 ## Data model (Supabase)
 
-- `answer_pools`: id, name (shared answer list for prompt variations)
-- `questions`: id, text (unique), category, pool_id (nullable; variations share an answer pool). Reusable content.
-- `prompts`: id, play_date (date), position (1–7), question_id. The daily schedule; a returning prompt is a new row for the same question.
-- `answers`: id, question_id or pool_id (exactly one), canonical, aliases text[], seed_tier
-- `answer_counts`: prompt_id, answer_id, count, final_tier (nullable). One row per daily prompt × answer; increment on each accepted answer (no per-player rows). `final_tier` is set by the nightly finalize, per day.
-- `rejected_answers`: prompt_id, raw_text, count, status (`pending` | `approved` | `rejected`)
+Schema source of truth: `supabase/migrations/`. Questions are reusable content; prompts are the daily schedule (a returning prompt is a new row for the same question).
 
 A question's history is the sum of `answer_counts` over every prompt with that `question_id`, so returning prompts keep their counts. Variations that share a pool share answers, not counts.
 
@@ -97,15 +92,7 @@ Row Level Security: the public (anon) role can read only today's `prompts` (id, 
 
 ## Content workflow
 
-Answer lists are built offline (Claude chat, Wikidata, Wikipedia lists, GitHub Linguist), reviewed by hand, then imported with `scripts/seed.ts` from JSON:
-
-```json
-{ "date": "2027-01-05", "position": 1, "text": "Name a company acquired by Google",
-  "category": "Tech companies",
-  "answers": [{ "canonical": "YouTube", "aliases": ["yt"], "seed_tier": "student" }] }
-```
-
-Prompts may return after a 6-month cooldown and keep their counts: the seed script reuses the existing `questions` row (matched by text) and adds a new `prompts` row. The cooldown is checked by the seed script, not the database.
+Seed JSON format, sourcing and the 6-month cooldown rule: see `content/CLAUDE.md` (read it before working on `scripts/seed.ts` or prompt files).
 
 ## Out of scope for the MVP
 
