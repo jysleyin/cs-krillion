@@ -21,7 +21,8 @@ export function TierLadder({ caught, current }: TierLadderProps) {
             key={t}
             className={`flex items-center gap-2 border-2 px-2 py-1 ${t === current ? "border-accent" : "border-transparent"}`}
           >
-            <BugSprite tier={got ? t : null} size={24} />
+            {/* An empty slot for uncaught tiers keeps the names lined up. */}
+            {got ? <BugSprite tier={t} size={24} /> : <span aria-hidden="true" className="size-6 shrink-0" />}
             <span className="flex-1 text-xs" style={{ color: got ? TIER_COLORS[t] : "#9AA6C8" }}>
               {info.label}
               <span className="sr-only">{got ? " (caught)" : " (not caught)"}</span>

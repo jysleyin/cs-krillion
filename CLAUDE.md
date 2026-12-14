@@ -83,7 +83,7 @@ Row Level Security: the public (anon) role can read only today's `prompts` (id, 
 - **No character sprite.** Progress is shown Krillion-style:
   1. Home shows the treetop and sky with the title and a "Drop to the roots" button; clicking pans the scene down to the ground.
   2. After an accepted answer, the scene pans up to that tier's height (CSS transform with `steps()` for a choppy pixel feel), a height meter animates to match, then a reveal card pops in: bug sprite, tier name, points, "caught a bee in the canopy".
-  3. Uncaught bugs show as faint "?" outlines at their heights.
+  3. Only caught bugs are drawn: uncaught tiers show nothing on the tree or in the tier ladder (a missed prompt still shows a "?" on its result row).
   4. Timers start only after a pan finishes (drop, and back down between prompts), so pans never eat the 25 seconds. With `prefers-reduced-motion`, pans and blinking are skipped.
 - **Scene** (`src/lib/scene/world.ts`): one tall pixel pine (tip = 50 m, lowest bough = Junior's "branch"), drawn in art pixels and scaled by a whole number so edges stay crisp; world ≈ 3.5 screens tall. Generated from a fixed seed, so it looks the same every visit. Wide screens add a background forest.
 - **Phone layout (390 wide):** prompt card on top, height meter on the right edge, answer input at the bottom.
