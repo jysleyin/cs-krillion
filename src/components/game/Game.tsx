@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { HeightMeter } from "@/components/scene/HeightMeter";
+import { playSound } from "@/lib/audio/sfx";
 import { Scene } from "@/components/scene/Scene";
 import { TierLadder } from "@/components/scene/TierLadder";
 import { previousDate } from "@/lib/game/dates";
@@ -26,6 +27,7 @@ import { Intro } from "./Intro";
 import { PromptCard } from "./PromptCard";
 import { Results } from "./Results";
 import { RevealCard } from "./RevealCard";
+import { SoundToggle } from "./SoundToggle";
 import { YesterdayScore } from "./YesterdayScore";
 
 export type Yesterday = { progress: DayProgress; provisional: number; final: FinalScore | null };
@@ -107,9 +109,11 @@ export function Game() {
     dispatch({ type: "submit" });
     const outcome = await postGuess({ promptId: state.promptId, text: guess, deviceId: deviceId.current });
     if (outcome.kind === "accepted") {
+      playSound("climb");
       dispatch({ type: "accepted", result: outcome.result });
       setText("");
     } else if (outcome.kind === "rejected") {
+      playSound("wrong");
       dispatch({ type: "rejected", suggestion: outcome.suggestion });
       // Krillion-style: put the suggestion in the box; Enter submits it.
       setText(outcome.suggestion ?? "");
@@ -122,7 +126,10 @@ export function Game() {
   useEffect(() => {
     if (state.phase !== "playing" || !state.expired || state.pending) return;
     if (text.trim()) void submit();
-    else dispatch({ type: "missed" });
+    else {
+      playSound("timeUp");
+      dispatch({ type: "missed" });
+    }
   }, [state.phase, state.expired, state.pending, text, submit]);
 
   const tier = currentTier(state);
@@ -138,6 +145,24 @@ export function Game() {
   // Caught the butterfly: it bursts once the camera reaches the treetop.
   const burstKey = climbed && tier === "edge_case" && showReveal ? state.promptId : null;
 
+  // Sounds: the catch jingle when the reveal card pops in (once per prompt),
+  // ticks for the last 5 seconds, and a jingle on reaching the results.
+  const jingled = useRef<number | null>(null);
+  useEffect(() => {
+    if (state.phase !== "reveal" || !showReveal || !tier || jingled.current === state.promptId) return;
+    jingled.current = state.promptId;
+    playSound(`catch_${tier}`);
+  }, [state.phase, showReveal, tier, state.promptId]);
+  const secs = Math.ceil(remaining);
+  useEffect(() => {
+    if (state.phase === "playing" && secs > 0 && secs <= 5) playSound("tick");
+  }, [state.phase, secs]);
+  const lastPhase = useRef(state.phase);
+  useEffect(() => {
+    if (state.phase === "results" && lastPhase.current === "reveal") playSound("results");
+    lastPhase.current = state.phase;
+  }, [state.phase]);
+
   const start = () => {
     if (dropping) return;
     const go = () => {
@@ -145,6 +170,7 @@ export function Game() {
       setNow(Date.now());
       dispatch({ type: "start", now: Date.now() });
     };
+    playSound("drop");
     if (panMs === 0) return go();
     setDropping(true);
     later(panMs, go);
@@ -153,6 +179,7 @@ export function Game() {
   const next = () => {
     if (leaving) return;
     const isLast = !nextUnanswered(state.prompts, state.progress);
+    if (!isLast) playSound("next");
     const go = () => {
       setLeaving(false);
       setText("");
@@ -183,7 +210,7 @@ export function Game() {
       <main
         className={`relative mx-auto flex h-dvh w-full flex-col gap-4 p-4 ${
           onResults
-            ? "max-w-[600px] overflow-y-auto lg:pt-6" // one centered column, phone and desktop
+            ? "max-w-[600px] overflow-y-auto pt-14 lg:pt-6" // one centered column, phone and desktop
             : `max-w-md ${inGame ? "pr-12 lg:mx-6 lg:h-auto lg:max-h-dvh lg:pt-6 lg:pr-4" : ""}`
         }`}
       >
@@ -269,6 +296,9 @@ export function Game() {
           </aside>
         </>
       )}
+
+      {/* Phone: top-right, above the height meter. Desktop: bottom-right, below the climb panel. */}
+      <SoundToggle className="fixed top-2 right-2 lg:top-auto lg:right-6 lg:bottom-6" />
     </>
   );
 }
