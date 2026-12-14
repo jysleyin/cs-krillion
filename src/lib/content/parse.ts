@@ -220,3 +220,19 @@ function parseAnswers(
 
   return answers;
 }
+
+/** Every day is a full game: the seed script imports a day only when it has this many prompts. */
+export const PROMPTS_PER_DAY = 7;
+
+/**
+ * Days in a file with too few prompts, as messages. Checked by the seed
+ * script, not by parseContent: a file can be drafted a few prompts at a time,
+ * but nothing is imported until its day is complete.
+ */
+export function incompleteDays(prompts: readonly ContentPrompt[]): string[] {
+  const byDate = new Map<string, number>();
+  for (const p of prompts) byDate.set(p.date, (byDate.get(p.date) ?? 0) + 1);
+  return [...byDate]
+    .filter(([, n]) => n < PROMPTS_PER_DAY)
+    .map(([date, n]) => `${date} has ${n} of ${PROMPTS_PER_DAY} prompts; a day is imported only when it has all ${PROMPTS_PER_DAY}`);
+}

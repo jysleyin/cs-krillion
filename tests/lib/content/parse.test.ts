@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanText, isValidDate, parseContent } from "@/lib/content/parse";
+import { cleanText, incompleteDays, isValidDate, parseContent } from "@/lib/content/parse";
 
 const answer = (canonical: string, extra: Record<string, unknown> = {}) => ({
   canonical,
@@ -189,5 +189,20 @@ describe("helpers", () => {
 
   it("cleanText trims and collapses whitespace", () => {
     expect(cleanText("  a \n\t b  ")).toBe("a b");
+  });
+});
+
+describe("incompleteDays", () => {
+  const day = (date: string, n: number) =>
+    Array.from({ length: n }, (_, i) => ({ index: i, date, position: i + 1, text: `Q${i}`, category: "c", pool: null, answers: [] }));
+
+  it("accepts a full day of 7", () => {
+    expect(incompleteDays(day("2026-12-14", 7))).toEqual([]);
+  });
+
+  it("names each day that is short", () => {
+    const msgs = incompleteDays([...day("2026-12-14", 7), ...day("2026-12-15", 3)]);
+    expect(msgs).toHaveLength(1);
+    expect(msgs[0]).toContain("2026-12-15 has 3 of 7");
   });
 });
