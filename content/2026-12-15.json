@@ -132,7 +132,7 @@
         { "canonical": "502", "aliases": ["502 Bad Gateway", "Bad Gateway"], "seed_tier": "junior" },
         { "canonical": "503", "aliases": ["503 Service Unavailable", "Service Unavailable"], "seed_tier": "junior" },
         { "canonical": "302", "aliases": ["302 Found", "Found"], "seed_tier": "junior" },
-        { "canonical": "418", "aliases": ["418 I'm a teapot", "I'm a teapot", "teapot"], "seed_tier": "junior" },
+        { "canonical": "418", "aliases": ["418 I'm a teapot", "I'm a teapot", "teapot"], "seed_tier": "too_clever" },
         { "canonical": "201", "aliases": ["201 Created", "Created"], "seed_tier": "junior" },
         { "canonical": "429", "aliases": ["429 Too Many Requests", "Too Many Requests"], "seed_tier": "junior" },
 
@@ -368,7 +368,7 @@
         { "canonical": "GarageBand", "seed_tier": "junior" },
         { "canonical": "Pages", "seed_tier": "junior" },
 
-        { "canonical": "Newton", "aliases": ["Apple Newton", "MessagePad"], "seed_tier": "senior" },
+        { "canonical": "Newton", "aliases": ["Apple Newton", "MessagePad"], "seed_tier": "too_clever" },
         { "canonical": "Lisa", "aliases": ["Apple Lisa"], "seed_tier": "senior" },
         { "canonical": "Apple II", "aliases": ["Apple 2"], "seed_tier": "senior" },
         { "canonical": "Apple I", "aliases": ["Apple 1"], "seed_tier": "senior" },
@@ -425,7 +425,7 @@
         { "canonical": "Windows 98", "aliases": ["Win 98"], "seed_tier": "intern" },
         { "canonical": "Windows 8", "aliases": ["Win 8"], "seed_tier": "intern" },
 
-        { "canonical": "Windows ME", "aliases": ["Windows Millennium Edition", "Millennium Edition"], "seed_tier": "junior" },
+        { "canonical": "Windows ME", "aliases": ["Windows Millennium Edition", "Millennium Edition"], "seed_tier": "too_clever" },
         { "canonical": "Windows 2000", "aliases": ["Win2K", "Windows 2K"], "seed_tier": "junior" },
         { "canonical": "Windows 3.1", "aliases": ["Win 3.1"], "seed_tier": "junior" },
         { "canonical": "Windows 8.1", "seed_tier": "junior" },

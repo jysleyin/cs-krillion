@@ -113,7 +113,7 @@
         { "canonical": "DuckDuckGo", "aliases": ["DDG"], "seed_tier": "intern" },
         { "canonical": "Baidu", "seed_tier": "intern" },
         { "canonical": "Yandex", "seed_tier": "intern" },
-        { "canonical": "Ask Jeeves", "aliases": ["Ask.com", "Ask"], "seed_tier": "intern" },
+        { "canonical": "Ask Jeeves", "aliases": ["Ask.com", "Ask"], "seed_tier": "too_clever" },
 
         { "canonical": "Ecosia", "seed_tier": "junior" },
         { "canonical": "AltaVista", "seed_tier": "junior" },
@@ -202,7 +202,7 @@
 
         { "canonical": "Zune", "seed_tier": "senior" },
         { "canonical": "Kinect", "seed_tier": "senior" },
-        { "canonical": "Clippy", "aliases": ["Clippit", "Office Assistant"], "seed_tier": "senior" },
+        { "canonical": "Clippy", "aliases": ["Clippit", "Office Assistant"], "seed_tier": "too_clever" },
         { "canonical": "Windows Phone", "seed_tier": "senior" },
         { "canonical": "Microsoft Publisher", "aliases": ["Publisher"], "seed_tier": "senior" },
         { "canonical": "Microsoft Visio", "aliases": ["Visio"], "seed_tier": "senior" },

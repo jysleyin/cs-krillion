@@ -17,7 +17,7 @@
         { "canonical": "Ctrl+A", "aliases": ["Control+A", "Ctrl A", "Control A", "Cmd+A", "Command+A", "Cmd A", "Command A"], "seed_tier": "intern" },
         { "canonical": "Alt+Tab", "aliases": ["Alt Tab", "Cmd+Tab", "Command+Tab", "Cmd Tab", "Command Tab"], "seed_tier": "intern" },
         { "canonical": "Ctrl+F", "aliases": ["Control+F", "Ctrl F", "Control F", "Cmd+F", "Command+F", "Cmd F", "Command F"], "seed_tier": "intern" },
-        { "canonical": "Alt+F4", "aliases": ["Alt F4"], "seed_tier": "intern" },
+        { "canonical": "Alt+F4", "aliases": ["Alt F4"], "seed_tier": "too_clever" },
         { "canonical": "Ctrl+P", "aliases": ["Control+P", "Ctrl P", "Control P", "Cmd+P", "Command+P", "Cmd P", "Command P"], "seed_tier": "intern" },
 
         { "canonical": "Ctrl+Y", "aliases": ["Control+Y", "Ctrl Y", "Control Y", "Ctrl+Shift+Z", "Control+Shift+Z", "Ctrl Shift Z", "Control Shift Z", "Cmd+Shift+Z", "Command+Shift+Z", "Cmd Shift Z", "Command Shift Z"], "seed_tier": "junior" },

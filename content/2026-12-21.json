@@ -263,7 +263,7 @@
         { "canonical": "Nintendo Switch 2", "aliases": ["Switch 2"], "seed_tier": "junior" },
         { "canonical": "Sega Saturn", "aliases": ["Saturn"], "seed_tier": "junior" },
 
-        { "canonical": "Virtual Boy", "seed_tier": "senior" },
+        { "canonical": "Virtual Boy", "seed_tier": "too_clever" },
         { "canonical": "Game Gear", "aliases": ["Sega Game Gear"], "seed_tier": "senior" },
         { "canonical": "Master System", "aliases": ["Sega Master System"], "seed_tier": "senior" },
         { "canonical": "Neo Geo", "seed_tier": "senior" },

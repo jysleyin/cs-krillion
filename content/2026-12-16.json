@@ -34,7 +34,7 @@
         { "canonical": "rm", "aliases": ["git rm"], "seed_tier": "junior" },
         { "canonical": "mv", "aliases": ["git mv"], "seed_tier": "junior" },
         { "canonical": "show", "aliases": ["git show"], "seed_tier": "junior" },
-        { "canonical": "blame", "aliases": ["git blame"], "seed_tier": "junior" },
+        { "canonical": "blame", "aliases": ["git blame"], "seed_tier": "too_clever" },
         { "canonical": "config", "aliases": ["git config"], "seed_tier": "junior" },
 
         { "canonical": "bisect", "aliases": ["git bisect"], "seed_tier": "senior" },
@@ -502,10 +502,10 @@
         { "canonical": "Grok", "seed_tier": "junior" },
         { "canonical": "Bixby", "seed_tier": "junior" },
         { "canonical": "DeepSeek", "seed_tier": "junior" },
-        { "canonical": "ELIZA", "seed_tier": "junior" },
+        { "canonical": "ELIZA", "seed_tier": "too_clever" },
         { "canonical": "Meta AI", "aliases": ["Llama"], "seed_tier": "junior" },
         { "canonical": "Perplexity", "seed_tier": "junior" },
-        { "canonical": "Clippy", "aliases": ["Clippit"], "seed_tier": "junior" },
+        { "canonical": "Clippy", "aliases": ["Clippit"], "seed_tier": "too_clever" },
         { "canonical": "IBM Watson", "aliases": ["Watson"], "seed_tier": "junior" },
 
         { "canonical": "Character.AI", "seed_tier": "senior" },
