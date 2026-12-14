@@ -17,7 +17,9 @@ type Answers = Record<string, { answerId: number; canonical: string; tier: strin
 const ANSWERS: Answers = {
   js: { answerId: 1, canonical: "JavaScript", tier: "junior", points: 60 },
   postgres: { answerId: 2, canonical: "PostgreSQL", tier: "student", points: 10 },
+  "merge sort": { answerId: 3, canonical: "Merge sort", tier: "student", points: 10 },
 };
+const SUGGESTIONS: Record<string, string> = { merge: "Merge sort" };
 
 let guesses: { promptId: number; text: string; deviceId: string }[];
 let guessStatus: number;
@@ -33,8 +35,10 @@ function fakeServer(today: unknown = { date: TODAY, prompts: PROMPTS }, todaySta
         const body = JSON.parse(String(init?.body));
         guesses.push(body);
         if (guessStatus !== 200) return Response.json({ error: "x" }, { status: guessStatus });
-        const hit = ANSWERS[body.text.trim().toLowerCase()];
-        return Response.json(hit ? { accepted: true, ...hit } : { accepted: false });
+        const key = body.text.trim().toLowerCase();
+        const hit = ANSWERS[key];
+        if (hit) return Response.json({ accepted: true, ...hit });
+        return Response.json(SUGGESTIONS[key] ? { accepted: false, suggestion: SUGGESTIONS[key] } : { accepted: false });
       }
       if (url.startsWith("/api/final?")) {
         finalRequests.push(url);
@@ -175,6 +179,34 @@ describe("Game", () => {
     render(<Game />);
     await user.type(await screen.findByLabelText("Your answer"), "cobol");
     expect(await screen.findByText("Time's up", {}, { timeout: 4000 })).toBeTruthy();
+  });
+
+  it("offers 'Did you mean …?' and accepts the suggestion with one click", async () => {
+    fakeServer();
+    const user = userEvent.setup();
+    render(<Game />);
+    await user.click(await screen.findByRole("button", { name: "Drop to the roots" }));
+
+    await user.type(screen.getByLabelText("Your answer"), "merge{Enter}");
+    expect(await screen.findByText("Merge sort")).toBeTruthy();
+    expect(screen.getByText(/Did you mean/)).toBeTruthy();
+    expect(screen.queryByText("Not on the list. Try another.")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Yes" }));
+    expect(await screen.findByText("+10 pts")).toBeTruthy();
+    expect(guesses.map((g) => g.text)).toEqual(["merge", "Merge sort"]);
+  });
+
+  it("drops the suggestion when the player types another guess instead", async () => {
+    fakeServer();
+    const user = userEvent.setup();
+    render(<Game />);
+    await user.click(await screen.findByRole("button", { name: "Drop to the roots" }));
+    await user.type(screen.getByLabelText("Your answer"), "merge{Enter}");
+    await screen.findByText(/Did you mean/);
+    await user.type(screen.getByLabelText("Your answer"), "cobol{Enter}");
+    expect(await screen.findByText("Not on the list. Try another.")).toBeTruthy();
+    expect(screen.queryByText(/Did you mean/)).toBeNull();
   });
 
   it("shows a rate-limit message and lets the player keep going", async () => {

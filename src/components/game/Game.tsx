@@ -75,16 +75,17 @@ export function Game() {
     if (state.phase === "playing" && !state.expired && remaining <= 0) dispatch({ type: "timeUp" });
   }, [state.phase, state.expired, remaining]);
 
-  const submit = useCallback(async () => {
+  // `guess` overrides the typed text (used when accepting a suggestion).
+  const submit = useCallback(async (guess: string = text) => {
     if (state.phase !== "playing" || state.pending || state.promptId === null || !deviceId.current) return;
-    if (!text.trim() && !state.expired) return;
+    if (!guess.trim() && !state.expired) return;
     dispatch({ type: "submit" });
-    const outcome = await postGuess({ promptId: state.promptId, text, deviceId: deviceId.current });
+    const outcome = await postGuess({ promptId: state.promptId, text: guess, deviceId: deviceId.current });
     if (outcome.kind === "accepted") {
       dispatch({ type: "accepted", result: outcome.result });
       setText("");
     } else if (outcome.kind === "rejected") {
-      dispatch({ type: "rejected" });
+      dispatch({ type: "rejected", suggestion: outcome.suggestion });
       setText("");
     } else {
       dispatch({ type: "requestFailed", message: outcome.message });
@@ -137,10 +138,12 @@ export function Game() {
               key={current.id}
               value={text}
               onChange={setText}
-              onSubmit={submit}
+              onSubmit={() => void submit()}
               secondsLeft={remaining}
               pending={state.pending}
               message={state.message}
+              suggestion={state.suggestion}
+              onAcceptSuggestion={(s) => void submit(s)}
             />
           ) : (
             <RevealCard

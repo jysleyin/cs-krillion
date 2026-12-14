@@ -46,6 +46,16 @@ describe("postGuess", () => {
     await expect(postGuess(GUESS, json(200, { accepted: false }))).resolves.toEqual({ kind: "rejected" });
   });
 
+  it("passes on a suggestion, ignoring a malformed one", async () => {
+    await expect(postGuess(GUESS, json(200, { accepted: false, suggestion: "Merge sort" }))).resolves.toEqual({
+      kind: "rejected",
+      suggestion: "Merge sort",
+    });
+    for (const suggestion of [42, "", "x".repeat(101)]) {
+      await expect(postGuess(GUESS, json(200, { accepted: false, suggestion }))).resolves.toEqual({ kind: "rejected" });
+    }
+  });
+
   it.each([
     [429, {}, "Too many guesses"],
     [403, { error: "This prompt is not open today." }, "new day has started"],

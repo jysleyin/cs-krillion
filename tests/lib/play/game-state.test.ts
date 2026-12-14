@@ -78,6 +78,23 @@ describe("playing", () => {
     expect(gameReducer(s, { type: "submit" })).toBe(s);
   });
 
+  it("shows a suggestion instead of the 'not on the list' message", () => {
+    const s = run([{ type: "submit" }, { type: "rejected", suggestion: "Merge sort" }], playing());
+    expect(s).toMatchObject({ phase: "playing", pending: false, message: null, suggestion: "Merge sort" });
+  });
+
+  it("clears the suggestion on the next submit and when the prompt ends", () => {
+    const shown = run([{ type: "submit" }, { type: "rejected", suggestion: "Merge sort" }], playing());
+    expect(gameReducer(shown, { type: "submit" }).suggestion).toBeNull();
+    expect(run([{ type: "submit" }, { type: "accepted", result: JS }], shown).suggestion).toBeNull();
+    expect(run([{ type: "timeUp" }, { type: "missed" }], shown).suggestion).toBeNull();
+  });
+
+  it("turns a suggested final guess into a miss when time is up", () => {
+    const s = run([{ type: "timeUp" }, { type: "submit" }, { type: "rejected", suggestion: "Merge sort" }], playing());
+    expect(s.progress.results["11"]).toEqual({ kind: "missed" });
+  });
+
   it("keeps playing after a wrong answer, with feedback", () => {
     const s = run([{ type: "submit" }, { type: "rejected" }], playing());
     expect(s).toMatchObject({ phase: "playing", pending: false, message: "Not on the list. Try another." });

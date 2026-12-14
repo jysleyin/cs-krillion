@@ -40,7 +40,7 @@ Budget is **$0**. Use only free tiers. Never add a paid service or a live AI cal
 1. Normalize input: lowercase, remove accents, strip punctuation and spaces. Spell out meaningful symbols first so C, C++ and C# stay distinct (`+`→plus, `#`→sharp, `&`→and, leading `.`→dot).
 2. Exact match against the prompt's canonical names + aliases.
 3. Else fuzzy match: trigram similarity (pg_trgm's formula, computed in TypeScript; threshold 0.4) or a small typo distance (1 edit, 2 for 8+ characters). No fuzzy match for inputs under 4 characters or lengths more than 1.5× apart; reject if two answers are about equally close.
-4. Else reject, and record the raw text in `rejected_answers`.
+4. Else reject, and record the raw text in `rejected_answers`. A rejection may carry a "Did you mean …?" suggestion (`suggestAnswer`): the guess (4+ characters) is a run of whole words of a name covering ≥⅓ of it ("merge" → Merge sort) or the start of a name covering ≥½ ("quick" → Quicksort); none if 5+ answers fit (generic words like "sort") or the best fit doesn't beat the next by 0.15. Never auto-accepted: the player confirms, which submits the canonical name as a normal guess. Keep these limits tight; each suggestion reveals one answer name.
 
 **Answer lists must never reach the browser.** Only the server route reads them with the service role key.
 
@@ -67,7 +67,7 @@ Row Level Security: the public (anon) role can read only today's `prompts` (id, 
 ## API routes
 
 - `GET /api/today` → `{ date, prompts: [{ id, position, text, category }] }` (no answers); uses the public key so RLS applies, never cached (`no-store`)
-- `POST /api/guess` `{ promptId, text, deviceId }` → `{ accepted, answerId?, canonical?, tier?, points? }`; rate-limit per device and per IP; each device is counted at most once per prompt (SHA-256-hashed receipts in `guess_receipts`, purged after the day)
+- `POST /api/guess` `{ promptId, text, deviceId }` → `{ accepted, answerId?, canonical?, tier?, points?, suggestion? }`; rate-limit per device and per IP; each device is counted at most once per prompt (SHA-256-hashed receipts in `guess_receipts`, purged after the day)
 - `GET /api/final?date=YYYY-MM-DD` → `{ date, finalized, prompts: [{ promptId, answers: [{ answerId, tier, points }] }] }` for a past day (IDs only, never answer names; client recomputes the final score)
 - `GET`/`POST /api/finalize` (Vercel Cron sends GET; needs `Authorization: Bearer <CRON_SECRET>`) → finalize every past day that still has unscored answers (catches up on missed runs; safe to rerun), then `purge_guess_state()`. Optional `?date=` re-finalizes one past day
 

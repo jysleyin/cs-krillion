@@ -7,13 +7,25 @@ interface AnswerFormProps {
   secondsLeft: number;
   pending: boolean;
   message: string | null;
+  /** "Did you mean …?" for the last rejected guess. */
+  suggestion?: string | null;
+  onAcceptSuggestion?: (suggestion: string) => void;
 }
 
 /**
  * Answer input with the timer beside it. Both sit at the bottom of the
  * screen, so the phone keyboard never covers the timer.
  */
-export function AnswerForm({ value, onChange, onSubmit, secondsLeft, pending, message }: AnswerFormProps) {
+export function AnswerForm({
+  value,
+  onChange,
+  onSubmit,
+  secondsLeft,
+  pending,
+  message,
+  suggestion,
+  onAcceptSuggestion,
+}: AnswerFormProps) {
   const seconds = Math.ceil(secondsLeft);
   const urgent = seconds <= 5;
 
@@ -25,9 +37,25 @@ export function AnswerForm({ value, onChange, onSubmit, secondsLeft, pending, me
         onSubmit();
       }}
     >
-      <p aria-live="polite" className="min-h-5 text-sm text-danger">
-        {message}
-      </p>
+      <div aria-live="polite" className="min-h-5 text-sm">
+        {suggestion ? (
+          <p className="flex flex-wrap items-center gap-2 text-ink">
+            <span>
+              Did you mean <strong className="font-pixel text-accent">{suggestion}</strong>?
+            </span>
+            <button
+              type="button"
+              onClick={() => onAcceptSuggestion?.(suggestion)}
+              disabled={pending}
+              className="border-2 border-accent px-2 py-0.5 font-pixel text-xs text-accent hover:bg-accent hover:text-accent-ink disabled:opacity-50"
+            >
+              Yes
+            </button>
+          </p>
+        ) : (
+          <p className="text-danger">{message}</p>
+        )}
+      </div>
       <div className="flex items-end gap-2">
         <div className="flex flex-1 flex-col gap-1">
           <label htmlFor="answer" className="font-pixel text-xs text-ink-muted">
