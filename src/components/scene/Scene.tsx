@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
-import { BUG_SPRITES, QUESTION_MARK } from "@/lib/art/sprites";
+import { useMemo, type CSSProperties } from "react";
+import { SPARKS } from "@/lib/art/burst";
+import { BUG_SPRITES, GOLDEN_BUTTERFLY, QUESTION_MARK } from "@/lib/art/sprites";
 import { TIERS, type Tier } from "@/lib/game/tiers";
 import { PAN_STEPS, useViewport } from "@/lib/scene/hooks";
 import { buildScene, bugPosition, cameraOffset, worldLayout, type CameraTarget } from "@/lib/scene/world";
@@ -12,13 +13,54 @@ interface SceneProps {
   caught: ReadonlySet<Tier>;
   /** Pan duration in ms (0 = jump, e.g. with reduced motion). */
   panMs: number;
+  /**
+   * Set (to the prompt ID) when an Edge Case was just caught and the camera
+   * has reached the treetop: the butterfly bursts and glows gold once.
+   */
+  burstKey?: number | null;
+}
+
+/**
+ * The just-caught butterfly, like an achievement: it pops (grows, then shrinks
+ * back) and wiggles, glowing gold before it fades to its normal colors, while
+ * sparks burst out. The sparks sit outside the popping group so they don't turn.
+ */
+function ButterflyBurst() {
+  return (
+    <>
+      <g className="edge-pop">
+        {BUG_SPRITES.edge_case.cells.map((c) => (
+          <rect key={`${c.x},${c.y}`} x={c.x} y={c.y} width={1} height={1} fill={c.fill} />
+        ))}
+        <g className="edge-gold">
+          {GOLDEN_BUTTERFLY.cells.map((c) => (
+            <rect key={`${c.x},${c.y}`} x={c.x} y={c.y} width={1} height={1} fill={c.fill} />
+          ))}
+        </g>
+      </g>
+      <g className="edge-burst">
+        {SPARKS.map((s, i) => (
+          <rect
+            key={i}
+            className="edge-spark"
+            x={4 - s.size / 2}
+            y={4 - s.size / 2}
+            width={s.size}
+            height={s.size}
+            fill={s.color}
+            style={{ "--dx": `${s.dx}px`, "--dy": `${s.dy}px`, animationDelay: `${s.delay}ms` } as CSSProperties}
+          />
+        ))}
+      </g>
+    </>
+  );
 }
 
 /**
  * Full-screen pixel forest behind the game. Decorative (aria-hidden): the
  * height meter and the cards carry the same information as text.
  */
-export function Scene({ camera, caught, panMs }: SceneProps) {
+export function Scene({ camera, caught, panMs, burstKey = null }: SceneProps) {
   const viewport = useViewport();
   const layout = useMemo(() => (viewport ? worldLayout(viewport) : null), [viewport]);
   const art = useMemo(() => (layout ? buildScene(layout.width) : null), [layout]);
@@ -62,9 +104,13 @@ export function Scene({ camera, caught, panMs }: SceneProps) {
             const pos = bugPosition(tier, art.centerX);
             return caught.has(tier) ? (
               <g key={tier} transform={`translate(${pos.x} ${pos.y})`}>
-                {BUG_SPRITES[tier].cells.map((c) => (
-                  <rect key={`${c.x},${c.y}`} x={c.x} y={c.y} width={1} height={1} fill={c.fill} />
-                ))}
+                {tier === "edge_case" && burstKey != null ? (
+                  <ButterflyBurst key={burstKey} />
+                ) : (
+                  BUG_SPRITES[tier].cells.map((c) => (
+                    <rect key={`${c.x},${c.y}`} x={c.x} y={c.y} width={1} height={1} fill={c.fill} />
+                  ))
+                )}
               </g>
             ) : (
               <g key={tier} transform={`translate(${pos.x} ${pos.y})`} opacity={0.35}>

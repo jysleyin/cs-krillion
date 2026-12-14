@@ -132,6 +132,8 @@ export function Game() {
     return () => clearTimeout(id);
   }, [state.phase, state.promptId, climbed, panMs]);
   const showReveal = !climbed || panMs === 0 || revealedId === state.promptId;
+  // Caught the butterfly: it bursts once the camera reaches the treetop.
+  const burstKey = climbed && tier === "edge_case" && showReveal ? state.promptId : null;
 
   const start = () => {
     if (dropping) return;
@@ -170,7 +172,7 @@ export function Game() {
 
   return (
     <>
-      <Scene camera={camera} caught={caught} panMs={panMs} />
+      <Scene camera={camera} caught={caught} panMs={panMs} burstKey={burstKey} />
 
       <main
         className={`relative mx-auto flex h-dvh w-full max-w-md flex-col gap-4 p-4 ${inGame ? "pr-12 lg:mx-6 lg:h-auto lg:max-h-dvh lg:pt-6 lg:pr-4" : ""} ${

@@ -61,6 +61,9 @@ export const BUG_SPRITES: Record<Tier, Sprite> = Object.fromEntries(
   TIERS.map((t) => [t, parseGrid(GRIDS[t], PALETTES[t])]),
 ) as Record<Tier, Sprite>;
 
+/** The Edge Case butterfly in gold, shown briefly when it is caught. */
+export const GOLDEN_BUTTERFLY: Sprite = parseGrid(GRIDS.edge_case, { "#": "#FFC83D", o: "#FFF1B8", x: "#FFFBEA" });
+
 /** Readable label color for a tier's name. */
 export const TIER_COLORS: Record<Tier, string> = Object.fromEntries(
   TIERS.map((t) => [t, PALETTES[t].label]),

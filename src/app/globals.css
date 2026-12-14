@@ -73,6 +73,48 @@
 .firefly { animation: firefly 2.6s steps(3, jump-none) infinite; }
 .pop-in { animation: pop-in 240ms steps(4, end) both; }
 
+/*
+ * Edge Case catch, on the treetop butterfly in the scene: pixel sparks burst
+ * out once, and a gold copy of the butterfly holds, then fades back to the
+ * normal colors underneath. Units are art pixels (SVG user units).
+ */
+@keyframes edge-spark {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  60% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.5); opacity: 0; }
+}
+@keyframes edge-gold {
+  0%, 55% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.edge-spark {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: edge-spark 720ms steps(6, end) both;
+}
+.edge-gold { opacity: 0; animation: edge-gold 2200ms steps(8, end) both; }
+
+/* Achievement pop: grow, shrink back past size, settle; then a little wiggle. */
+@keyframes edge-pop {
+  0% { transform: scale(1) rotate(0deg); }
+  12% { transform: scale(1.6) rotate(0deg); }
+  24% { transform: scale(0.9) rotate(0deg); }
+  32% { transform: scale(1) rotate(0deg); }
+  44% { transform: scale(1) rotate(-12deg); }
+  56% { transform: scale(1) rotate(12deg); }
+  68% { transform: scale(1) rotate(-8deg); }
+  80% { transform: scale(1) rotate(8deg); }
+  90% { transform: scale(1) rotate(-3deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.edge-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: edge-pop 1600ms steps(16, end) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .twinkle, .firefly, .pop-in { animation: none; }
+  .twinkle, .firefly, .pop-in, .edge-pop { animation: none; }
+  .edge-burst, .edge-gold { display: none; }
 }
