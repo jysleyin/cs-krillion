@@ -1,0 +1,49 @@
+# Imports content/*.json into Supabase whenever content lands on main, so
+# merged prompt days go live without running `npm run seed` by hand.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   NEXT_PUBLIC_SUPABASE_URL      the project URL
+#   SUPABASE_SERVICE_ROLE_KEY     the service role key (never in the repo)
+#
+# Safe to rerun: the seed skips what's already imported and past days.
+# Run it by hand from the Actions tab ("Run workflow") after editing secrets.
+
+name: Seed content
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "content/**"
+      - "scripts/seed.ts"
+      - "src/lib/content/**"
+  workflow_dispatch:
+
+# Two merges in a row seed one after the other, never at the same time.
+concurrency:
+  group: seed
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Not `npm run seed`: that reads .env.local, which CI doesn't have.
+      - name: Seed Supabase
+        run: npx tsx scripts/seed.ts --skip-drafts
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

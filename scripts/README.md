@@ -1,6 +1,6 @@
 # Scripts
 
-- `seed.ts`: import `content/*.json` into Supabase. Run `npm run seed -- --dry-run` first. See [content/CLAUDE.md](../content/CLAUDE.md).
+- `seed.ts`: import `content/*.json` into Supabase. Run `npm run seed -- --dry-run` first. Runs automatically on every merge to `main` (`.github/workflows/seed.yml`, with `--skip-drafts`). See [content/CLAUDE.md](../content/CLAUDE.md).
 - `import-wikidata.ts`: build a draft answer list from a Wikidata SPARQL query (`queries/*.rq`, must select `?item` and `?sitelinks`). Labels become canonical names, English aliases become aliases (weak ones dropped), and seed tiers come from sitelink-count percentiles. Writes `content/_wikidata-<text>.json` for review; `--dry-run` prints the top 50 and tier counts. Options are listed at the top of the file.
 
   ```
