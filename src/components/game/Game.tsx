@@ -166,6 +166,7 @@ export function Game() {
   const camera = cameraFor(state, { dropping, leaving });
   const meters = metersFor(camera);
   const inGame = state.phase === "playing" || state.phase === "reveal" || state.phase === "results";
+  const onResults = state.phase === "results";
 
   const current = state.prompts.find((p) => p.id === state.promptId);
   const index = current ? state.prompts.indexOf(current) : -1;
@@ -175,8 +176,10 @@ export function Game() {
       <Scene camera={camera} caught={caught} panMs={panMs} burstKey={burstKey} />
 
       <main
-        className={`relative mx-auto flex h-dvh w-full max-w-md flex-col gap-4 p-4 ${inGame ? "pr-12 lg:mx-6 lg:h-auto lg:max-h-dvh lg:pt-6 lg:pr-4" : ""} ${
-          state.phase === "results" ? "overflow-y-auto" : ""
+        className={`relative mx-auto flex h-dvh w-full flex-col gap-4 p-4 ${
+          onResults
+            ? "max-w-[600px] overflow-y-auto lg:pt-6" // one centered column, phone and desktop
+            : `max-w-md ${inGame ? "pr-12 lg:mx-6 lg:h-auto lg:max-h-dvh lg:pt-6 lg:pr-4" : ""}`
         }`}
       >
         {state.phase === "loading" && <Status>Loading today&apos;s prompts…</Status>}
@@ -236,16 +239,19 @@ export function Game() {
 
       {inGame && (
         <>
-          {/* Phone: height meter on the right edge. */}
-          <HeightMeter
-            meters={meters}
-            durationMs={panMs}
-            className="fixed top-1/2 right-2 h-[40dvh] -translate-y-1/2 lg:hidden"
-          />
+          {/* Phone: height meter on the right edge (not on results: the score hero replaces it). */}
+          {!onResults && (
+            <HeightMeter
+              meters={meters}
+              durationMs={panMs}
+              className="fixed top-1/2 right-2 h-[40dvh] -translate-y-1/2 lg:hidden"
+            />
+          )}
           {/* Desktop: height, points and the tier ladder, top right. */}
           <aside
             aria-label="Your climb"
-            className="fixed top-6 right-6 hidden w-72 gap-3 border-2 border-panel-border bg-panel/90 p-3 lg:flex"
+            // On results it waits for xl: between 1024 and 1280 it would overlap the centered column.
+            className={`fixed top-6 right-6 hidden w-72 gap-3 border-2 border-panel-border bg-panel/90 p-3 ${onResults ? "xl:flex" : "lg:flex"}`}
           >
             <HeightMeter meters={meters} durationMs={panMs} />
             <div className="flex flex-1 flex-col gap-2">

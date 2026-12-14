@@ -114,7 +114,32 @@
   animation: edge-pop 1600ms steps(16, end) both;
 }
 
+/*
+ * Results score: counts up from 0 to --score in 20 choppy steps over 1s.
+ * --n is a registered integer so it animates; a CSS counter prints it.
+ * With no animation (reduced motion, or no @property support) it shows --score.
+ */
+@property --n {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.score-count {
+  --n: var(--score);
+  counter-reset: n var(--n);
+  animation: score-count 1s steps(20, end) both;
+}
+
+.score-count::after {
+  content: counter(n);
+}
+
+@keyframes score-count {
+  from { --n: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .twinkle, .firefly, .pop-in, .edge-pop { animation: none; }
+  .twinkle, .firefly, .pop-in, .edge-pop, .score-count { animation: none; }
   .edge-burst, .edge-gold { display: none; }
 }
