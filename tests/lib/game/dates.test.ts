@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gameDate } from "@/lib/game/dates";
+import { gameDate, previousDate } from "@/lib/game/dates";
 
 describe("gameDate (America/New_York)", () => {
   it.each([
@@ -23,5 +23,16 @@ describe("gameDate (America/New_York)", () => {
 
   it("returns YYYY-MM-DD", () => {
     expect(gameDate()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("previousDate", () => {
+  it.each([
+    ["2027-01-04", "2027-01-03"],
+    ["2027-01-01", "2026-12-31"],
+    ["2028-03-01", "2028-02-29"], // leap year
+    ["2027-03-15", "2027-03-14"], // day after DST starts
+  ])("%s → %s", (date, expected) => {
+    expect(previousDate(date)).toBe(expected);
   });
 });

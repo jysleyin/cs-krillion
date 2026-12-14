@@ -8,7 +8,7 @@ Budget is **$0**. Use only free tiers. Never add a paid service or a live AI cal
 
 - **Frontend:** Next.js (App Router) + TypeScript + Tailwind CSS
 - **Backend/DB:** Supabase (Postgres, free plan). Use `pg_trgm` for fuzzy matching.
-- **Hosting:** Vercel (free plan). Nightly job via Vercel Cron or Supabase `pg_cron`.
+- **Hosting:** Vercel (free plan). Nightly job via Vercel Cron (`vercel.json`, 05:00 UTC; Hobby fires anytime in that hour, at most once a day, best effort).
 - **No login in the MVP.** Player state lives in `localStorage`.
 
 ## Gameplay rules
@@ -54,7 +54,7 @@ where `c` = players who gave this answer, `n` = total accepted plays of the prom
 Tier from blended share: ≥20% Student · 5–20% Intern · 1–5% Junior · 0.1–1% Senior · <0.1% Edge Case.
 Too Clever: seed tier was Junior or Senior but real share (`c/n`) ≥5%, once the question has at least 50 plays.
 
-During the day, score with current blended shares (provisional). The nightly finalize job recomputes tiers with all of that day's answers and stores final tiers.
+During the day, score with current blended shares (provisional). The nightly finalize job recomputes tiers with all of that day's answers and stores final tiers in `answer_counts.final_tier`. Final scoring leaves one copy of the answer out (`c − 1`, `n − 1`, history up to and including that day), so it scores what everyone *else* said: a lone rare answer keeps its seed tier instead of dropping a tier overnight, and everyone who gave an answer gets the same final tier.
 
 ## Data model (Supabase)
 
@@ -68,8 +68,8 @@ Row Level Security: the public (anon) role can read only today's `prompts` (id, 
 
 - `GET /api/today` → `{ date, prompts: [{ id, position, text, category }] }` (no answers); uses the public key so RLS applies, never cached (`no-store`)
 - `POST /api/guess` `{ promptId, text, deviceId }` → `{ accepted, answerId?, canonical?, tier?, points? }`; rate-limit per device and per IP; each device is counted at most once per prompt (SHA-256-hashed receipts in `guess_receipts`, purged after the day)
-- `GET /api/final?date=YYYY-MM-DD` → final tiers for that day's answers (client recomputes the final score)
-- `POST /api/finalize` (cron, secret-protected) → recompute final tiers for yesterday
+- `GET /api/final?date=YYYY-MM-DD` → `{ date, finalized, prompts: [{ promptId, answers: [{ answerId, tier, points }] }] }` for a past day (IDs only, never answer names; client recomputes the final score)
+- `GET`/`POST /api/finalize` (Vercel Cron sends GET; needs `Authorization: Bearer <CRON_SECRET>`) → finalize every past day that still has unscored answers (catches up on missed runs; safe to rerun), then `purge_guess_state()`. Optional `?date=` re-finalizes one past day
 
 ## Client state (localStorage)
 
