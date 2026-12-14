@@ -19,7 +19,7 @@ import {
   type FinalScore,
 } from "@/lib/play/progress";
 import { cameraFor, caughtTiers, currentTier } from "@/lib/scene/climb";
-import { PAN_MS, useReducedMotion } from "@/lib/scene/hooks";
+import { PAN_MS, useIsPhone, useReducedMotion } from "@/lib/scene/hooks";
 import { metersFor } from "@/lib/scene/world";
 import { AnswerForm } from "./AnswerForm";
 import { Intro } from "./Intro";
@@ -42,6 +42,9 @@ export function Game() {
   // Camera pans (skipped with reduced motion). Timers start only after a pan,
   // so panning never eats into the 25 seconds.
   const panMs = useReducedMotion() ? 0 : PAN_MS;
+  // Phones skip the pan back down between prompts (it lags and glitches there):
+  // the tree snaps back to the roots instead.
+  const isPhone = useIsPhone();
   const [dropping, setDropping] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [revealedId, setRevealedId] = useState<number | null>(null);
@@ -157,7 +160,7 @@ export function Game() {
       dispatch({ type: "next", now: Date.now() });
     };
     // Back down to the roots before the next timer starts (not after the last).
-    if (panMs === 0 || isLast || !climbed) return go();
+    if (panMs === 0 || isPhone || isLast || !climbed) return go();
     setLeaving(true);
     later(panMs, go);
   };
@@ -165,6 +168,8 @@ export function Game() {
   const caught = useMemo(() => caughtTiers(state.progress), [state.progress]);
   const camera = cameraFor(state, { dropping, leaving });
   const meters = metersFor(camera);
+  // While playing the camera only moves for that reset, so on phones it jumps.
+  const moveMs = isPhone && state.phase === "playing" ? 0 : panMs;
   const inGame = state.phase === "playing" || state.phase === "reveal" || state.phase === "results";
   const onResults = state.phase === "results";
 
@@ -173,7 +178,7 @@ export function Game() {
 
   return (
     <>
-      <Scene camera={camera} caught={caught} panMs={panMs} burstKey={burstKey} />
+      <Scene camera={camera} caught={caught} panMs={moveMs} burstKey={burstKey} />
 
       <main
         className={`relative mx-auto flex h-dvh w-full flex-col gap-4 p-4 ${
@@ -243,7 +248,7 @@ export function Game() {
           {!onResults && (
             <HeightMeter
               meters={meters}
-              durationMs={panMs}
+              durationMs={moveMs}
               className="fixed top-1/2 right-2 h-[40dvh] -translate-y-1/2 lg:hidden"
             />
           )}
@@ -253,7 +258,7 @@ export function Game() {
             // On results it waits for xl: between 1024 and 1280 it would overlap the centered column.
             className={`fixed top-6 right-6 hidden w-72 gap-3 border-2 border-panel-border bg-panel/90 p-3 ${onResults ? "xl:flex" : "lg:flex"}`}
           >
-            <HeightMeter meters={meters} durationMs={panMs} />
+            <HeightMeter meters={meters} durationMs={moveMs} />
             <div className="flex flex-1 flex-col gap-2">
               <p className="flex justify-between text-xs text-ink-muted">
                 <span>Today</span>

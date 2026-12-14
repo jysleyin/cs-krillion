@@ -48,3 +48,21 @@ export function useReducedMotion(): boolean {
 export const PAN_MS = 1400;
 /** Number of jumps in a pan (CSS `steps()`), for the choppy pixel feel. */
 export const PAN_STEPS = 14;
+
+// Phone layout (below Tailwind's `lg`). False on the server.
+const PHONE_QUERY = "(max-width: 1023px)";
+
+function phoneSnapshot(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia(PHONE_QUERY).matches;
+}
+
+function subscribePhone(onChange: () => void) {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const mq = window.matchMedia(PHONE_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
+export function useIsPhone(): boolean {
+  return useSyncExternalStore(subscribePhone, phoneSnapshot, () => false);
+}
