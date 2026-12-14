@@ -13,9 +13,32 @@ import {
   mix,
   metersFor,
   rng,
+  sceneViewport,
   worldLayout,
   yForMeters,
 } from "@/lib/scene/world";
+
+describe("sceneViewport", () => {
+  const phone = { width: 390, height: 844 };
+
+  it("keeps the scene's viewport while a phone keyboard is open, and after it closes", () => {
+    const withKeyboard = sceneViewport(phone, { width: 390, height: 500 }, true);
+    expect(withKeyboard).toBe(phone); // same object: the scene doesn't re-render
+    expect(sceneViewport(withKeyboard, { width: 390, height: 844 }, true)).toBe(phone);
+    // Same zoom as before the keyboard opened.
+    expect(worldLayout(withKeyboard)).toEqual(worldLayout(phone));
+  });
+
+  it("lays out again when the width changes or the viewport grows", () => {
+    expect(sceneViewport(phone, { width: 844, height: 390 }, true)).toEqual({ width: 844, height: 390 }); // rotated
+    expect(sceneViewport(phone, { width: 390, height: 900 }, true)).toEqual({ width: 390, height: 900 }); // toolbar hid
+    expect(sceneViewport(null, phone, true)).toEqual(phone); // first measure
+  });
+
+  it("follows a shorter window when no keyboard is likely (desktop resize)", () => {
+    expect(sceneViewport(phone, { width: 390, height: 500 }, false)).toEqual({ width: 390, height: 500 });
+  });
+});
 
 describe("yForMeters", () => {
   it("maps 0 m to the ground and 50 m to the treetop, clamping outside", () => {

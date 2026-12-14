@@ -31,6 +31,19 @@ export interface Viewport {
   height: number;
 }
 
+/**
+ * The viewport the scene should lay out for. A phone keyboard opening only
+ * makes the viewport shorter (same width); rebuilding the scene for that
+ * re-zooms and redraws the whole forest while the player types. So when a
+ * keyboard is likely, a same-width, shorter viewport keeps the previous one
+ * (the keyboard just covers the bottom of the scene). Any width change, or
+ * the viewport growing, lays out again.
+ */
+export function sceneViewport(prev: Viewport | null, next: Viewport, keyboardLikely: boolean): Viewport {
+  if (prev && keyboardLikely && next.width === prev.width && next.height <= prev.height) return prev;
+  return next;
+}
+
 export interface WorldLayout {
   /** CSS pixels per art pixel (a whole number). */
   scale: number;
