@@ -106,8 +106,9 @@ describe("Game", () => {
     await user.type(screen.getByLabelText("Your answer"), "postgres{Enter}");
     await user.click(await screen.findByRole("button", { name: "See results" }));
 
-    expect(screen.getByRole("heading", { name: "Today you climbed to a branch (26 m)." })).toBeTruthy();
-    expect(screen.getByText("70 pts")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "today you climbed" })).toBeTruthy();
+    expect(screen.getByText("70 out of 200 XP")).toBeTruthy(); // 2 prompts × 100
+    expect(screen.getByText("Junior level")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
     expect(screen.getByText(/Next prompts in/)).toBeTruthy();
 
@@ -161,7 +162,7 @@ describe("Game", () => {
     });
     fakeServer();
     render(<Game />);
-    expect(await screen.findByRole("heading", { name: "Today you climbed to the treetop (50 m)." })).toBeTruthy();
+    expect(await screen.findByText("Edge Case level")).toBeTruthy();
     expect(screen.getByText("Missed")).toBeTruthy();
   });
 
@@ -381,7 +382,7 @@ describe("Scene", () => {
     });
     fakeServer();
     const { container } = render(<Game />);
-    await screen.findByRole("heading", { name: /Today you climbed/ });
+    await screen.findByRole("heading", { name: "today you climbed" });
 
     const world = screen.getByTestId("scene-world");
     expect(world.closest("[aria-hidden='true']")).toBeTruthy(); // decorative

@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { BugSprite } from "@/components/art/BugSprite";
 import { TIER_COLORS } from "@/lib/art/sprites";
-import { TIER_INFO } from "@/lib/game/tiers";
+import { TIER_INFO, TIER_POINTS } from "@/lib/game/tiers";
 import { totalPoints, type DayProgress } from "@/lib/play/progress";
-import { climbLine, formatCountdown, msUntilNextGameDay, shareText } from "@/lib/play/summary";
+import { formatCountdown, highestTier, msUntilNextGameDay, shareText } from "@/lib/play/summary";
 import type { TodayPrompt } from "@/lib/today/get-today";
 
 interface ResultsProps {
@@ -16,14 +16,35 @@ interface ResultsProps {
 }
 
 export function Results({ date, prompts, progress, streak }: ResultsProps) {
+  const score = totalPoints(progress);
+  const maxScore = prompts.length * TIER_POINTS.edge_case;
+  const top = highestTier(progress);
+
   return (
     <section className="flex flex-col gap-4">
-      <header className="border-2 border-panel-border bg-panel/90 p-3 text-center">
-        <h1 className="text-xl leading-snug text-ink">{climbLine(progress)}</h1>
-        <p className="mt-2 text-accent">{totalPoints(progress)} pts</p>
-        <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-          Provisional: final tiers are set after midnight (New York time).
-          {streak > 0 && ` Streak: ${streak} day${streak === 1 ? "" : "s"}.`}
+      <header className="flex flex-col items-center gap-2 border-2 border-panel-border bg-panel/90 px-3 py-5 text-center">
+        <h1 className="text-sm text-ink-muted">today you climbed</h1>
+        <p className="leading-none">
+          {/* Counts up in pixel steps (globals.css → .score-count); readers get the plain number. */}
+          <span
+            aria-hidden="true"
+            className="score-count block text-accent"
+            style={{ fontSize: "clamp(64px, 20vw, 112px)", "--score": score } as CSSProperties}
+          />
+          <span className="sr-only">
+            {score} out of {maxScore} XP
+          </span>
+        </p>
+        <p aria-hidden="true" className="text-lg text-ink-muted">
+          / {maxScore} XP
+        </p>
+        <p className="flex items-center gap-3 text-[22px]" style={{ color: top ? TIER_COLORS[top] : undefined }}>
+          <BugSprite tier={top} size={48} className="shrink-0" />
+          <span className={top ? undefined : "text-ink-muted"}>{top ? `${TIER_INFO[top].label} level` : "No bugs caught"}</span>
+        </p>
+        <p className="text-xs text-ink-muted">
+          Provisional until midnight ET
+          {streak > 0 && ` · Streak: ${streak} day${streak === 1 ? "" : "s"}`}
         </p>
       </header>
 
