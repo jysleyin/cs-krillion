@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "seed": "tsx --env-file=.env.local scripts/seed.ts",
-    "import-wikidata": "tsx scripts/import-wikidata.ts"
+    "import-wikidata": "tsx scripts/import-wikidata.ts",
+    "difficulty": "tsx scripts/difficulty.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

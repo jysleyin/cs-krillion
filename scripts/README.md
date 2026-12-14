@@ -6,3 +6,4 @@
   ```
   npm run import-wikidata -- scripts/queries/computer-scientists.rq --text "Name a famous computer scientist" --category People --dry-run
   ```
+- `difficulty.ts`: `npm run difficulty [files]` tags every prompt easy/medium/hard, checks each full day's 3/3/1 mix and flags wording that doesn't fit the tag. See the Difficulty section in [content/CLAUDE.md](../content/CLAUDE.md).

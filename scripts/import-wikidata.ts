@@ -18,6 +18,11 @@
 //   --out FILE            output (default content/_wikidata-<text>.json)
 //   --dry-run             print the top 50 and tier counts; write nothing
 //
+// Difficulty (content/CLAUDE.md): the list is tagged easy/medium/hard from
+// its well-known answers and rejected under 3. People and history prompts
+// (category People or History) must be easy or medium and may not filter by
+// letter or name length, in the text or the query.
+//
 // The output is a draft: names starting with "_" are never imported. Review
 // it, then move the prompt into a day file (content/YYYY-MM-DD.json).
 
@@ -34,6 +39,7 @@ import {
   type SparqlResults,
   type WikidataItem,
 } from "@/lib/content/wikidata";
+import { assessPrompt, hasLetterOrLengthFilter, isPeopleOrHistory, type DifficultyReport } from "@/lib/content/difficulty";
 import { SEED_TIERS } from "@/lib/game/tiers";
 
 const ENDPOINT = "https://query.wikidata.org/sparql";
@@ -116,6 +122,22 @@ async function fetchItems(query: string): Promise<WikidataItem[]> {
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 
+// Name filters in a query: string tests or substrings on a variable.
+const NAME_FILTER_IN_QUERY = /\b(?:STRSTARTS|STRENDS|STRLEN|SUBSTR|REGEX|CONTAINS)\s*\(/i;
+const stripComments = (q: string) => q.replace(/#.*$/gm, "");
+
+function rejectReasons(d: DifficultyReport, category: string): string[] {
+  const reasons: string[] = [];
+  if (d.tag === "too_hard") reasons.push(`only ${d.wellKnown} well-known answers (Student/Intern/Junior); a prompt needs at least 3. Lower --min-sitelinks or broaden the query.`);
+  if (d.tag === "hard" && isPeopleOrHistory(category)) reasons.push(`hard (${d.wellKnown} well-known); ${category} prompts must be easy or medium. Broaden the query.`);
+  return reasons;
+}
+
+function printDifficulty(d: DifficultyReport) {
+  console.log(`Difficulty: ${d.tag} (${d.wellKnown} well-known answers)`);
+  for (const f of d.flags) console.log(`  check: ${f}`);
+}
+
 function printDryRun(draft: Draft) {
   const top = draft.answers.slice(0, 50);
   console.log(`Top ${top.length} of ${draft.answers.length}:\n`);
@@ -144,6 +166,17 @@ async function main() {
   if (!existsSync(opts.queryFile)) usage(`Query file not found: ${opts.queryFile}`);
   const query = readFileSync(opts.queryFile, "utf8").replaceAll("{{MIN_SITELINKS}}", String(opts.minSitelinks));
 
+  // People and history lists stay broad: no letter or name-length filters,
+  // in the prompt text or in the query (content/CLAUDE.md → Difficulty).
+  if (isPeopleOrHistory(opts.category)) {
+    if (hasLetterOrLengthFilter(opts.text)) {
+      usage(`"${opts.text}" filters a ${opts.category} list by letter or name length; people and history prompts must stay broad.`);
+    }
+    if (NAME_FILTER_IN_QUERY.test(stripComments(query))) {
+      usage(`The query filters names by letter or length (STRSTARTS, STRENDS, STRLEN, REGEX…); not allowed for ${opts.category} prompts.`);
+    }
+  }
+
   console.log(`Querying Wikidata (min ${opts.minSitelinks} sitelinks)…`);
   const items = await fetchItems(query);
   const draft = buildDraft(items, opts.minSitelinks);
@@ -156,6 +189,15 @@ async function main() {
     { date: opts.date, position: opts.position, text: opts.text, category: opts.category },
     draft.answers,
   );
+  // Difficulty: reject lists with too few well-known answers, and hard people lists.
+  const difficulty = assessPrompt({ text: opts.text, category: opts.category, answers: draft.answers.map((a) => ({ seedTier: a.seed_tier })) });
+  printDifficulty(difficulty);
+  const blocking = rejectReasons(difficulty, opts.category);
+  if (blocking.length > 0) {
+    for (const r of blocking) console.error(`rejected: ${r}`);
+    process.exit(1);
+  }
+
   const check = parseContent(file);
   for (const w of check.warnings) console.warn(`warning: ${w}`);
   if (check.errors.length > 0) {

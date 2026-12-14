@@ -10,6 +10,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
+import { assessPrompt, checkDays, type DifficultyReport } from "@/lib/content/difficulty";
 import { DryRunSeedStore, importContent, type ImportReport } from "@/lib/content/import";
 import { parseContent } from "@/lib/content/parse";
 import { supabaseSeedStore } from "@/lib/content/supabase-seed-store";
@@ -25,10 +26,13 @@ function contentFiles(args: string[]): string[] {
     .map((f) => path.join(CONTENT_DIR, f));
 }
 
-function printReport(file: string, report: ImportReport) {
+function printReport(file: string, report: ImportReport, difficulty: Map<number, DifficultyReport>) {
   for (const e of report.entries) {
     const mark = e.status === "error" ? "✗" : e.status === "imported" ? "+" : "=";
     console.log(`  ${mark} [${e.index}] ${e.label}`);
+    const d = difficulty.get(e.index);
+    if (d) console.log(`      difficulty: ${d.tag} (${d.wellKnown} well-known)`);
+    for (const f of d?.flags ?? []) console.log(`      check: ${f}`);
     if (e.error) console.log(`      error: ${e.error}`);
     for (const c of e.changes) console.log(`      ${c}`);
     for (const w of e.warnings) console.log(`      warning: ${w}`);
@@ -80,8 +84,24 @@ async function main() {
       continue;
     }
 
-    const report = await importContent(parsed.prompts, store, { today });
-    printReport(file, report);
+    // Scheduler rule: a full day must have the 3 easy / 3 medium / 1 hard mix.
+    const badDays = new Set<string>();
+    for (const day of checkDays(parsed.prompts)) {
+      for (const w of day.warnings) console.log(`  warning: ${day.date}: ${w}`);
+      if (day.errors.length === 0) continue;
+      badDays.add(day.date);
+      for (const e of day.errors) console.log(`  ✗ ${day.date}: ${e}`);
+      console.log(`  Skipped ${day.date}: fix its difficulty mix and run again.`);
+      errors += day.errors.length;
+    }
+
+    const toImport = parsed.prompts.filter((p) => !badDays.has(p.date));
+    const report = await importContent(toImport, store, { today });
+    const difficulty = new Map(
+      // Returning prompts carry no answers here; their difficulty comes from the question.
+      toImport.filter((p) => p.answers.length > 0).map((p) => [p.index, assessPrompt(p)]),
+    );
+    printReport(file, report, difficulty);
     errors += report.errorCount;
     changes += report.changeCount;
     console.log();

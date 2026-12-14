@@ -26,3 +26,21 @@ npm run seed -- content/2027-01-04.json
 Safe to run repeatedly. Matching: question by exact text, answer by normalized canonical name, prompt by (date, position). Reruns add new answers and aliases and update changed seed tiers or categories; they never delete or remove anything (answers carry play counts). An entry is skipped, with nothing written, if its slot holds a different question, its date is in the past, or it breaks the cooldown.
 
 Prompts may return after a 6-month cooldown (183 days) and keep their counts: reuse the exact `text` on the new date; the seed script reuses the existing `questions` row and adds a new `prompts` row. The cooldown is checked by the seed script, not the database. A question's pool can't be changed by the seed script.
+
+## Difficulty
+
+Every prompt is tagged easy, medium or hard, measured by how many well-known answers it has (answers above the popularity threshold: seed tier Student, Intern or Junior, i.e. ≥3% of players):
+- easy: 20+ well-known answers
+- medium: 8–19
+- hard: 3–7
+- under 3: reject, too hard
+
+Daily mix: 3 easy, 3 medium, 1 hard.
+
+History and people prompts are easy or medium only. Keep them broad (e.g. "Name a famous computer scientist", "Name a woman in computing history"). No letter or name-length filters on people.
+
+Very broad prompts ("Name a programming language", "Name a tech company") keep their easy original. Harder versions come from filters on the same master list: medium uses clear facts (year, country, named after a person); hard uses tighter constraints (rare letters, narrow facts). Rare letters (J, Q, X, Z) count as hard.
+
+Easy should feel answerable in 5 seconds by anyone who works in tech. Hard should feel like a fun puzzle, not obscure trivia.
+
+Tooling (`src/lib/content/difficulty.ts`): `npm run difficulty` lists every prompt's tag, checks full days against the mix and flags prompts whose tag seems wrong for their wording. `npm test` and `npm run seed` reject a full day that breaks the mix or has a hard people/history prompt (the seed script skips that day). `npm run import-wikidata` rejects lists under 3 well-known answers, hard people lists, and letter or name-length filters on people. `/weekly-content` drafts a week following these rules.
