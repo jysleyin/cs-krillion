@@ -1,0 +1,129 @@
+// Player state kept in localStorage (no login in the MVP).
+//
+//   edgecase:device          random device ID (UUID)
+//   edgecase:day:YYYY-MM-DD  that day's progress
+//   edgecase:completed       list of dates the player finished (for streaks)
+
+import { isTier, type Tier } from "@/lib/game/tiers";
+
+export type PromptResult =
+  | { kind: "accepted"; answerId: number; canonical: string; tier: Tier; points: number }
+  | { kind: "missed" };
+
+export interface DayProgress {
+  date: string;
+  /** promptId → result */
+  results: Record<string, PromptResult>;
+  /** promptId → epoch ms when its timer started (so a reload doesn't reset it) */
+  startedAt: Record<string, number>;
+  completed: boolean;
+}
+
+/** The subset of the Web Storage API we use (lets tests pass a fake). */
+export type KeyValueStore = Pick<Storage, "getItem" | "setItem">;
+
+const DEVICE_KEY = "edgecase:device";
+const COMPLETED_KEY = "edgecase:completed";
+const dayKey = (date: string) => `edgecase:day:${date}`;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function emptyProgress(date: string): DayProgress {
+  return { date, results: {}, startedAt: {}, completed: false };
+}
+
+export function getDeviceId(store: KeyValueStore, newId: () => string = () => crypto.randomUUID()): string {
+  const existing = store.getItem(DEVICE_KEY);
+  if (existing && UUID.test(existing)) return existing;
+  const id = newId();
+  store.setItem(DEVICE_KEY, id);
+  return id;
+}
+
+function parseResult(v: unknown): PromptResult | null {
+  if (typeof v !== "object" || v === null) return null;
+  const r = v as Record<string, unknown>;
+  if (r.kind === "missed") return { kind: "missed" };
+  if (
+    r.kind === "accepted" &&
+    Number.isInteger(r.answerId) &&
+    typeof r.canonical === "string" &&
+    isTier(r.tier) &&
+    Number.isInteger(r.points)
+  ) {
+    return { kind: "accepted", answerId: r.answerId as number, canonical: r.canonical, tier: r.tier, points: r.points as number };
+  }
+  return null;
+}
+
+/** Load a day's progress; anything missing or malformed starts fresh. */
+export function loadProgress(store: KeyValueStore, date: string): DayProgress {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(store.getItem(dayKey(date)) ?? "null");
+  } catch {
+    return emptyProgress(date);
+  }
+  if (typeof raw !== "object" || raw === null) return emptyProgress(date);
+  const r = raw as Record<string, unknown>;
+  if (r.date !== date) return emptyProgress(date);
+
+  const progress = emptyProgress(date);
+  if (typeof r.results === "object" && r.results !== null) {
+    for (const [id, v] of Object.entries(r.results)) {
+      const result = parseResult(v);
+      if (result) progress.results[id] = result;
+    }
+  }
+  if (typeof r.startedAt === "object" && r.startedAt !== null) {
+    for (const [id, v] of Object.entries(r.startedAt)) {
+      if (typeof v === "number" && Number.isFinite(v)) progress.startedAt[id] = v;
+    }
+  }
+  progress.completed = r.completed === true;
+  return progress;
+}
+
+export function saveProgress(store: KeyValueStore, progress: DayProgress): void {
+  store.setItem(dayKey(progress.date), JSON.stringify(progress));
+  if (progress.completed) markCompleted(store, progress.date);
+}
+
+export function completedDates(store: KeyValueStore): string[] {
+  try {
+    const raw = JSON.parse(store.getItem(COMPLETED_KEY) ?? "[]");
+    return Array.isArray(raw) ? raw.filter((d): d is string => typeof d === "string" && DATE.test(d)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function markCompleted(store: KeyValueStore, date: string): void {
+  const dates = completedDates(store);
+  if (!dates.includes(date)) store.setItem(COMPLETED_KEY, JSON.stringify([...dates, date].sort()));
+}
+
+function previousDate(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Consecutive days finished, counting back from today — or from yesterday if
+ * today isn't finished yet (an unfinished today doesn't break the streak).
+ */
+export function streak(dates: readonly string[], today: string): number {
+  const done = new Set(dates);
+  let day = done.has(today) ? today : previousDate(today);
+  let count = 0;
+  while (done.has(day)) {
+    count++;
+    day = previousDate(day);
+  }
+  return count;
+}
+
+export function totalPoints(progress: DayProgress): number {
+  return Object.values(progress.results).reduce((sum, r) => sum + (r.kind === "accepted" ? r.points : 0), 0);
+}

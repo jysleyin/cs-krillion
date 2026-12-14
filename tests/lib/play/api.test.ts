@@ -1,0 +1,70 @@
+import { describe, expect, it, vi } from "vitest";
+import { fetchToday, postGuess } from "@/lib/play/api";
+
+const json = (status: number, body: unknown) =>
+  vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
+
+const GUESS = { promptId: 11, text: "JS", deviceId: "11111111-2222-4333-8444-555555555555" };
+
+describe("fetchToday", () => {
+  it("returns today's prompts", async () => {
+    const body = { date: "2027-01-04", prompts: [{ id: 1, position: 1, text: "Q", category: "CS" }] };
+    const f = json(200, body);
+    await expect(fetchToday(f)).resolves.toEqual(body);
+    expect(f).toHaveBeenCalledWith("/api/today", { cache: "no-store" });
+  });
+
+  it("throws on an error status", async () => {
+    await expect(fetchToday(json(500, { error: "x" }))).rejects.toThrow("(500)");
+  });
+
+  it("throws on an unexpected shape", async () => {
+    await expect(fetchToday(json(200, { date: "2027-01-04", prompts: [{ id: "1" }] }))).rejects.toThrow("unexpected shape");
+  });
+});
+
+describe("postGuess", () => {
+  it("sends the guess as JSON", async () => {
+    const f = json(200, { accepted: false });
+    await postGuess(GUESS, f);
+    expect(f).toHaveBeenCalledWith("/api/guess", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(GUESS),
+    });
+  });
+
+  it("returns an accepted result", async () => {
+    const f = json(200, { accepted: true, answerId: 5, canonical: "JavaScript", tier: "senior", points: 85 });
+    await expect(postGuess(GUESS, f)).resolves.toEqual({
+      kind: "accepted",
+      result: { kind: "accepted", answerId: 5, canonical: "JavaScript", tier: "senior", points: 85 },
+    });
+  });
+
+  it("returns rejected", async () => {
+    await expect(postGuess(GUESS, json(200, { accepted: false }))).resolves.toEqual({ kind: "rejected" });
+  });
+
+  it.each([
+    [429, {}, "Too many guesses"],
+    [403, { error: "This prompt is not open today." }, "new day has started"],
+    [500, { error: "Something went wrong. Try again." }, "Something went wrong. Try again."],
+    [400, {}, "Something went wrong."],
+    [200, { accepted: true, tier: "wizard" }, "Something went wrong."],
+  ])("maps status %d to a readable failure", async (status, body, message) => {
+    const r = await postGuess(GUESS, json(status, body));
+    expect(r.kind).toBe("failed");
+    expect(r.kind === "failed" && r.message).toContain(message);
+  });
+
+  it("reports a network failure", async () => {
+    const f = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    await expect(postGuess(GUESS, f)).resolves.toEqual({
+      kind: "failed",
+      message: "Couldn't reach the server. Check your connection.",
+    });
+  });
+});
