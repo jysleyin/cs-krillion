@@ -1,0 +1,2126 @@
+{
+  "$schema": "./schema.json",
+  "prompts": [
+    {
+      "date": "2099-01-01",
+      "position": 1,
+      "text": "Name a famous computer scientist",
+      "category": "People",
+      "answers": [
+        {
+          "canonical": "Bill Gates",
+          "aliases": [
+            "William H. Gates",
+            "William H. Gates III",
+            "William Henry \"Bill\" Gates",
+            "William Henry \"Bill\" Gates III",
+            "William Henry Gates III",
+            "William \"Bill\" Henry Gates",
+            "William Gates",
+            "William Henry Gates"
+          ],
+          "seed_tier": "student"
+        },
+        {
+          "canonical": "Jimmy Wales",
+          "aliases": [
+            "Jimmy Donal Wales",
+            "Jimbo Wales",
+            "Jimmy D. Wales"
+          ],
+          "seed_tier": "student"
+        },
+        {
+          "canonical": "Steve Jobs",
+          "aliases": [
+            "Steven Paul Jobs",
+            "Abdul Lateef Jandali",
+            "Steven Jobs"
+          ],
+          "seed_tier": "student"
+        },
+        {
+          "canonical": "Alan Turing",
+          "aliases": [
+            "Turing",
+            "Alan M. Turing",
+            "Alan Mathison Turing",
+            "Alan Mathieson Turing",
+            "A. M. Turing"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Noam Chomsky",
+          "aliases": [
+            "Avram Noam Chomsky",
+            "A. Noam Chomsky",
+            "Chomsky"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Mark Zuckerberg",
+          "aliases": [
+            "Zuckerberg",
+            "Zuck",
+            "The Zucc",
+            "The Zuck",
+            "Mark Elliot Zuckerberg"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Tim Berners-Lee",
+          "aliases": [
+            "Berners-Lee",
+            "Timothy John Berners-Lee",
+            "Sir Tim Berners-Lee",
+            "Sir Timothy John Berners-Lee",
+            "T Berners-Lee",
+            "T. J. Berners-Lee",
+            "TimBL"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Linus Torvalds",
+          "aliases": [
+            "Torvalds",
+            "Linus B. Torvalds",
+            "Linus Benedict Torvalds",
+            "OH3LUS"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Richard Stallman",
+          "aliases": [
+            "Chief GNUisance",
+            "R. Stallman",
+            "Richard M. Stallman",
+            "Richard Matthew Stallman",
+            "St. IGNUcius"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Ada Lovelace",
+          "aliases": [
+            "Ada Byron",
+            "Augusta Ada King, Countess of Lovelace",
+            "Lady Ada",
+            "Augusta Ada Byron",
+            "Augusta Ada King"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "John von Neumann",
+          "aliases": [
+            "von Neumann",
+            "Janos Lajos Neumann",
+            "John Louis von Neumann",
+            "Neumann János Lajos",
+            "János Neumann"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Jeff Bezos",
+          "aliases": [
+            "Jeffrey Preston Bezos",
+            "Jeffrey Bezos",
+            "Jeffrey Preston Jorgensen",
+            "Jeffrey Jorgensen",
+            "Jeff Jorgensen"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Edward Snowden",
+          "aliases": [
+            "Ed Snowden",
+            "Edward J. Snowden",
+            "Edward Joseph Snowden"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Larry Sanger",
+          "aliases": [
+            "Lawrence Mark \"Larry\" Sanger",
+            "Lawrence Mark Sanger",
+            "Lawrence Sanger"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Kurt Gödel",
+          "aliases": [
+            "Kurt Friedrich Gödel",
+            "Kurt Goedel"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Charles Babbage",
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Steve Wozniak",
+          "aliases": [
+            "Mr. Steve Wozniak",
+            "Stephan Gary Wozniak",
+            "Stephen Gary Wozniak",
+            "Stephen Wozniak",
+            "The Woz"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Larry Page",
+          "aliases": [
+            "Lawrence Page",
+            "L E Page",
+            "L Page",
+            "Larry E Page",
+            "Lawrence E. Page",
+            "Lawrence Edward \"Larry\" Page",
+            "Lawrence Edward Page"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Sergey Brin",
+          "aliases": [
+            "Sergey Mikhailovich Brin",
+            "Sergey Mikhaylovich Brin"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Donald Knuth",
+          "aliases": [
+            "Knuth",
+            "Don Knuth",
+            "Donald E. Knuth",
+            "Donald Ervin Knuth"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "George Boole",
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Dennis M. Ritchie",
+          "aliases": [
+            "A. Ritči",
+            "Dennis MacAlistair Ritchie",
+            "Dennis Ritchie"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Grace Hopper",
+          "aliases": [
+            "Admiral Hopper",
+            "Grace Brewster Hopper",
+            "Grace Brewster Murray",
+            "Grace Brewster Murray Hopper",
+            "Grace M. Hopper",
+            "Grace Murray",
+            "Grace Murray Hopper",
+            "Rear Admiral Grace Hopper"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Dennis Gabor",
+          "aliases": [
+            "Denis Gabor"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Edsger W. Dijkstra",
+          "aliases": [
+            "Dijkstra",
+            "Edsger Wybe Dijkstra",
+            "E. W. Dijkstra",
+            "Edsger Dijkstra"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Paul Allen",
+          "aliases": [
+            "Paul G. Allen",
+            "Paul Gardner Allen"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Pavel Durov",
+          "aliases": [
+            "Paul du Rove",
+            "Pavel Valerievich Durov",
+            "Pavel Valeryevich Durov",
+            "Durov",
+            "Pawel Doerof"
+          ],
+          "seed_tier": "intern"
+        },
+        {
+          "canonical": "Katherine Johnson",
+          "aliases": [
+            "Katherine Goble",
+            "Katherine Coleman",
+            "Creola Katherine Johnson",
+            "Katherine Coleman Goble Johnson"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Benoit Mandelbrot",
+          "aliases": [
+            "Benoit B. Mandelbrot",
+            "Mandelbrot, B. B."
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Carlos Slim",
+          "aliases": [
+            "Carlos Slim Helu"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Tim Cook",
+          "aliases": [
+            "Tim Apple",
+            "Timothy D. Cook",
+            "Timothy Donald Cook",
+            "Timothy Cook"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Jack Kilby",
+          "aliases": [
+            "Jack Clair Kilby",
+            "Jack S. Kilby",
+            "Jack St. Clair Kilby"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Andrey Kolmogorov",
+          "aliases": [
+            "A. N. Kolmogorov",
+            "Andrey Kolmogoroff",
+            "Andrey N. Kolmogorov",
+            "Andrey Nikolaevich Kolmogorov"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Larry Ellison",
+          "aliases": [
+            "Larry J Ellison",
+            "Lawrence Ellison",
+            "Lawrence J. Ellison",
+            "Lawrence Joseph \"Larry\" Ellison",
+            "Lawrence Joseph Ellison"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Max Euwe",
+          "aliases": [
+            "Machgielis Euwe"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Steve Ballmer",
+          "aliases": [
+            "Steve Anthony Ballmer",
+            "Steven Anthony Ballmer"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Jensen Huang",
+          "aliases": [
+            "Jen-Hsun Huang",
+            "Jen-hsun Jensen Huang",
+            "Huang Jen-hsun",
+            "Huang Renxun"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Armen Sarkissian",
+          "aliases": [
+            "Armen Vardani Sargsian",
+            "Armen Vardani Sarkissian"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Norbert Wiener",
+          "aliases": [
+            "Norbert Viner",
+            "Norbert Vineris",
+            "N. Vineris"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Sundar Pichai",
+          "aliases": [
+            "Pichai",
+            "Pichai Sundarajan",
+            "Pichai Sundararajan",
+            "Sundara Pichai"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Claude Shannon",
+          "aliases": [
+            "Shannon",
+            "C. E. Shannon",
+            "Claude E. Shannon",
+            "Claude Elwood Shannon"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Geoffrey Hinton",
+          "aliases": [
+            "G. E. Hinton",
+            "Geoff Hinton",
+            "Geoffrey E. Hinton",
+            "Geoffrey Everest Hinton"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Herbert Simon",
+          "aliases": [
+            "Herbert A. Simon",
+            "Herbert Alexander Simon"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Konrad Zuse",
+          "aliases": [
+            "Zuse",
+            "Konrad Ernst Otto Zuse"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Mark Shuttleworth",
+          "aliases": [
+            "Mark Richard Shuttleworth",
+            "Mark R. Shuttleworth"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Chelsea Manning",
+          "aliases": [
+            "Bradley Edward Manning",
+            "Bradley Manning",
+            "Chelsea E. Manning",
+            "Chelsea Elizabeth Manning"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Sheryl Sandberg",
+          "aliases": [
+            "Sheryl K. Sandberg",
+            "Sheryl Kara Sandberg"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Shigeru Miyamoto",
+          "aliases": [
+            "Miyamoto Shigeru"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Bjarne Stroustrup",
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "John McCarthy",
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Margaret Hamilton",
+          "aliases": [
+            "Margaret Heafield",
+            "Margaret Heafield Hamilton",
+            "Margaret Elaine Hamilton",
+            "Margaret Elaine Heafield",
+            "Margaret Elaine Heafield Hamilton",
+            "Rope Mother",
+            "Margaret H. Hamilton"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Marvin Minsky",
+          "aliases": [
+            "Marvin L. Minsky",
+            "Marvin Lee Minsky"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Ward Cunningham",
+          "aliases": [
+            "Howard Cunningham",
+            "Howard G. Cunningham"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Lawrence Lessig",
+          "aliases": [
+            "Larry Lessig",
+            "Lester Lawrence Lessig III"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Satya Nadella",
+          "aliases": [
+            "Bukkapuram Nadella Satyanarayana",
+            "Satya Narayana Nadella"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Ken Thompson",
+          "aliases": [
+            "Kenneth Thompson",
+            "Kenneth Lane Thompson",
+            "K. L. Thompson",
+            "Kenneth L. Thompson"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Gabe Newell",
+          "aliases": [
+            "Gaben",
+            "Gabe Logan Newell",
+            "Lord Gaben"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Demis Hassabis",
+          "aliases": [
+            "Hassabis",
+            "Sir Demis Hassabis"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Herman Hollerith",
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Niklaus Wirth",
+          "aliases": [
+            "Niklaus E. Wirth",
+            "Niklaus Emil Wirth"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Eric Schmidt",
+          "aliases": [
+            "Eric Emerson Schmidt",
+            "Eric E. Schmidt"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "John Hopfield",
+          "aliases": [
+            "Hopfield",
+            "John J. Hopfield",
+            "John Joseph Hopfield"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Lila Tretikov",
+          "aliases": [
+            "Layla Tretyakova",
+            "Lila Tretikova",
+            "Lyalya Tretyakova",
+            "Olga Alekseyevna Tretyakova",
+            "Olga Tretyakova"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Michael Dell",
+          "aliases": [
+            "Dell",
+            "Dell, Michael Saul",
+            "M. Dell",
+            "M. S. Dell",
+            "Michael S. Dell",
+            "Michael Saul Dell"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Jack Dorsey",
+          "aliases": [
+            "Jack Patrick Dorsey"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "James Gosling",
+          "aliases": [
+            "James Arthur Gosling"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Vint Cerf",
+          "aliases": [
+            "Cerf V",
+            "Cerf V. G.",
+            "V Cerf",
+            "V G Cerf",
+            "Vint G. Cerf",
+            "Vinton Cerf",
+            "Vinton G Cerf",
+            "Vinton Gray Cerf",
+            "Cerf"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Guido van Rossum",
+          "aliases": [
+            "gvanrossum"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Joshua Lederberg",
+          "aliases": [
+            "Lederberg",
+            "J Lederberg",
+            "Lederberg J"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Kevin Mitnick",
+          "aliases": [
+            "Kevin David Mitnick",
+            "The Condor",
+            "Marty",
+            "Condor",
+            "Kevin D. Mitnick",
+            "The Darkside Hacker"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "John Backus",
+          "aliases": [
+            "John W. Backus",
+            "John Warner Backus"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Alonzo Church",
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Liu Gang",
+          "aliases": [
+            "Gang Liu"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Manal al-Sharif",
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Raymond Kurzweil",
+          "aliases": [
+            "Edison's rightful heir",
+            "Ray Kurzweil",
+            "restless genius",
+            "the ultimate thinking machine",
+            "Raymond C. Kurzweil"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Andrew S. Tanenbaum",
+          "aliases": [
+            "Andrew Stuart \"Andy\" Tanenbaum",
+            "Andrew Stuart Tanenbaum",
+            "Andrew Tanenbaum",
+            "Andy Tanenbaum"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Peter Thiel",
+          "aliases": [
+            "Peter A. Thiel",
+            "Peter Andreas Thiel"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Barbara Liskov",
+          "aliases": [
+            "Barbara Jane Huberman",
+            "Barbara Jane Huberman Liskov",
+            "Barbara Jane Liskov"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Eric S. Raymond",
+          "aliases": [
+            "Eric Raymond",
+            "Eric Steven Raymond"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Hilary Putnam",
+          "aliases": [
+            "Hilary Whitehall Putnam"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Larry Wall",
+          "aliases": [
+            "Larry Arnold Wall",
+            "TimToady"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Sal Khan",
+          "aliases": [
+            "Salman Amin Khan"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Satoru Iwata",
+          "aliases": [
+            "Iwata",
+            "Iwata Satoru"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Vannevar Bush",
+          "aliases": [
+            "V. Bush",
+            "Vanevar Bush"
+          ],
+          "seed_tier": "junior"
+        },
+        {
+          "canonical": "Hideo Kojima",
+          "aliases": [
+            "Kojima Hideo"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Marissa Mayer",
+          "aliases": [
+            "Marissa Ann Mayer"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Alan Kay",
+          "aliases": [
+            "Alan C. Kay",
+            "Alan Curtis Kay"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Robert Noyce",
+          "aliases": [
+            "Robert N. Noyce",
+            "Robert Norton Noyce"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Subhash Kak",
+          "aliases": [
+            "Subhash C. Kak"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Mary Jackson",
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Edgar F. Codd",
+          "aliases": [
+            "E. F. Codd",
+            "Edgar Frank \"Ted\" Codd",
+            "Edgar Frank Codd",
+            "Edgar Codd"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Jawed Karim",
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Katie Bouman",
+          "aliases": [
+            "Katherine Louise Bouman",
+            "K. L. Bouman",
+            "Katherine Bouman",
+            "Katherine L. Bouman"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Robert Metcalfe",
+          "aliases": [
+            "Robert Melancton Metcalfe",
+            "Bob Metcalfe",
+            "Robert Melancton Metcalf",
+            "Robert M. Metcalfe"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Tony Hoare",
+          "aliases": [
+            "C.A.R. Hoare",
+            "Sir Charles Antony Richard Hoare",
+            "Charles Antony Richard Hoare"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Brian Kernighan",
+          "aliases": [
+            "Brian W. Kernighan",
+            "Brian Wilson Kernighan"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Frances Allen",
+          "aliases": [
+            "Fran Allen",
+            "Frances Elizabeth Allen",
+            "F. E. Allen",
+            "Frances E. Allen"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Lotfi A. Zadeh",
+          "aliases": [
+            "Zadeh",
+            "Lofti A Zadeh",
+            "Lofti Askar Zadeh",
+            "Lofti Zadeh",
+            "Lotfali Askar Zadeh",
+            "Lotfi Aliasker Zadeh",
+            "Lotfi Aliaskerzadeha",
+            "Lotfi Asker Zadeh",
+            "Lotfi Zadeh",
+            "Lütfi Zadə",
+            "Zadeh, Lotfi Asker"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Rasmus Lerdorf",
+          "aliases": [
+            "Rasmus Jay Lerdorf",
+            "Rasmus LLerdorf"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Alexey Pajitnov",
+          "aliases": [
+            "Alexey Leonidovich Pajitnov"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "John Vincent Atanasoff",
+          "aliases": [
+            "John V. Atanasoff"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Seymour Cray",
+          "aliases": [
+            "Seymour R. Cray",
+            "Seymour Roger Cray"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Sid Meier",
+          "aliases": [
+            "Sidney K. \"Sid\" Meier"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Alan Perlis",
+          "aliases": [
+            "Alan J. Perlis",
+            "Alan Jay Perlis"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Bassel Khartabil",
+          "aliases": [
+            "Bassel Safadi"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Jan Łukasiewicz",
+          "aliases": [
+            "Jan Lukasiewicz"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Eduardo Saverin",
+          "aliases": [
+            "Eduardo Luiz Saverin"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Fred Brooks",
+          "aliases": [
+            "Frederick Phillips",
+            "Frederick P. Brooks",
+            "Frederick P. Brooks Jr.",
+            "Frederick Phillips \"Fred\" Brooks, Jr",
+            "Frederick Phillips Brooks, Jr."
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Howard H. Aiken",
+          "aliases": [
+            "Howard Aiken",
+            "Howard Hathaway Aiken"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Ian Murdock",
+          "aliases": [
+            "Ian Ashley Murdock"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "John McAfee",
+          "aliases": [
+            "John David McAfee"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Leslie Lamport",
+          "aliases": [
+            "Leslie B. Lamport",
+            "Leslie Barry Lamport"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Luciano Floridi",
+          "aliases": [
+            "Floridi"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Ma Huateng",
+          "aliases": [
+            "Huateng Ma",
+            "Pony Ma",
+            "Pony Ma Huateng"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Maurice Wilkes",
+          "aliases": [
+            "Maurice V. Wilkes",
+            "Maurice Vincent Wilkes",
+            "Sir Maurice Vincent Wilkes"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Peter Naur",
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Randy Pausch",
+          "aliases": [
+            "Randolph Frederick Pausch",
+            "Randy F. Pausch",
+            "Randy Frederick Pausch"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Shafrira Goldwasser",
+          "aliases": [
+            "Shafi Goldwasser"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Tsutomu Yamaguchi",
+          "aliases": [
+            "Yamaguchi Tsutomu"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Alexandra Elbakyan",
+          "aliases": [
+            "Alexandra A. Elbakyan",
+            "Alexandra Asanovna Elbakyan"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Charles Simonyi",
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Clive Sinclair",
+          "aliases": [
+            "Clive Marles Sinclair",
+            "Sir Clive Marles Sinclair",
+            "Sir Clive Sinclair"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Jerry Yang",
+          "aliases": [
+            "Jerry Chih-Yuan Yang"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "John Carmack",
+          "aliases": [
+            "John D. Carmack",
+            "John D. Carmack II"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Seymour Papert",
+          "aliases": [
+            "Seymour A. Papert",
+            "Seymour Aubrey Papert"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Stephen Wolfram",
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "George Bernard Dantzig",
+          "aliases": [
+            "George B. Dantzig",
+            "George Dantzig"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Ginni Rometty",
+          "aliases": [
+            "Ginni M. Rometty",
+            "Virginia M Rometty",
+            "Virginia Marie \"Ginni\" Rometty",
+            "Virginia Marie Nicosia",
+            "Virginia Marie Rometty"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Hu Jia",
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Nolan Bushnell",
+          "aliases": [
+            "Nolan Kay Bushnell",
+            "Nolan Key Bushnell"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Steve Chen",
+          "aliases": [
+            "Steven Shih Chen"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Adi Shamir",
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Anita Borg",
+          "aliases": [
+            "Anita Borg Naffz"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Daniel Bell",
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Ivan Sutherland",
+          "aliases": [
+            "Ivan E. Sutherland",
+            "Ivan Edward Sutherland"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Ronald Wayne",
+          "aliases": [
+            "Ronald Gerald Wayne",
+            "Ronald G. Wayne",
+            "Ron Wayne"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Satoshi Tajiri",
+          "aliases": [
+            "Tajiri Satoshi"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Yann LeCun",
+          "aliases": [
+            "LeCun",
+            "Y LeCun",
+            "Yann A. LeCun",
+            "Yann André Le Cun",
+            "Yann L. Cun",
+            "YL Cun"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Andy Weir",
+          "aliases": [
+            "Jack Sharp",
+            "Andrew Taylor Weir"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Bob Kahn",
+          "aliases": [
+            "Robert Kahn",
+            "R.E. Kahn",
+            "Robert E. Kahn",
+            "Robert Elliot Kahn"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Daniel Tammet",
+          "aliases": [
+            "Daniel Paul Corney",
+            "Daniel Paul Tammet"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "David Packard",
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Dustin Moskovitz",
+          "aliases": [
+            "Dustin Aaron Moskovitz"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Fei-Fei Li",
+          "aliases": [
+            "L. Fei-Fei",
+            "Li Fei-Fei"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Jaron Lanier",
+          "aliases": [
+            "Jaron Zepel Lanier"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Richard Hamming",
+          "aliases": [
+            "Richard W. Hamming",
+            "Richard Wesley Hamming"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Andrew Grove",
+          "aliases": [
+            "Andras Istvan Grof",
+            "Andrew Stephen Grove",
+            "Andy Grove"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Bill Hewlett",
+          "aliases": [
+            "William Hewlett",
+            "William R. Hewlett",
+            "William Redington Hewlett"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Charles Bachman",
+          "aliases": [
+            "Charlie Bachman",
+            "Charles W. Bachman",
+            "Charles William Bachman",
+            "Charles William Bachman III"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Dorothy Vaughan",
+          "aliases": [
+            "Dorothy Jean Johnson Vaughan",
+            "Dorothy Johnson Vaughan"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Ole-Johan Dahl",
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Paul Baran",
+          "aliases": [
+            "Pesach Baran"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Sorin Grindeanu",
+          "aliases": [
+            "Sorin Mihai Grindeanu"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Stephen Smale",
+          "aliases": [
+            "Steven Smale"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Vitalik Buterin",
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Ahmed Nazif",
+          "aliases": [
+            "Ahmad Mahoud Muhammad Nazif"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Ayelet Shaked",
+          "aliases": [
+            "Ayelet Ben Shaul"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Carl Gustav Hempel",
+          "aliases": [
+            "Carl Hempel",
+            "Peter Hampel"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Dana Scott",
+          "aliases": [
+            "Dana S. Scott",
+            "Dana Stewart Scott"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Eugene Kaspersky",
+          "aliases": [
+            "E. Kaspersky",
+            "Evgeniy Valentinovich Kasperskiy",
+            "Yevgeny Kaspersky",
+            "Yevgeny Valentinovich Kaspersky"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Marc Andreessen",
+          "aliases": [
+            "Marc L. Andreessen",
+            "Marc Lowell Andreessen"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Sean Parker",
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Vernor Vinge",
+          "aliases": [
+            "Vernor Steffen Vinge"
+          ],
+          "seed_tier": "senior"
+        },
+        {
+          "canonical": "Brendan Eich",
+          "aliases": [
+            "Brendan O. Eich"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Chris Hughes",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Douglas Hofstadter",
+          "aliases": [
+            "Douglas R. Hofstadter",
+            "Douglas Richard Hofstadter"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Gary Kildall",
+          "aliases": [
+            "Gary Arlen Kildall"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "John George Kemeny",
+          "aliases": [
+            "János György Kemény",
+            "John G. Kemeny"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Juris Hartmanis",
+          "aliases": [
+            "J. Hartmanis"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Larry Tesler",
+          "aliases": [
+            "Lawrence Gordon Tesler"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "László Lovász",
+          "aliases": [
+            "L. Lovász"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Nicholas Negroponte",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Richard M. Karp",
+          "aliases": [
+            "Richard Karp",
+            "Dick Karp",
+            "Dick M. Karp",
+            "Dick Manning Karp",
+            "Richard Manning Karp"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Ron Rivest",
+          "aliases": [
+            "Ronald L. Rivest",
+            "Ronald Linn Rivest"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Stephen Cook",
+          "aliases": [
+            "S. A. Cook",
+            "Stephen A. Cook",
+            "Stephen Arthur Cook"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Alfred Aho",
+          "aliases": [
+            "Al Aho",
+            "Alfred V. Aho",
+            "Alfred Vaino Aho"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Allen Newell",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Gene Amdahl",
+          "aliases": [
+            "Gene M. Amdahl",
+            "Gene Myron Amdahl"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Joseph Weizenbaum",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Kevin Systrom",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Kim Dotcom",
+          "aliases": [
+            "Kim Schmitz",
+            "Kimble",
+            "Kim Tim Jim Vestor"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Kristen Nygaard",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Luigi Federico Menabrea",
+          "aliases": [
+            "Federico Luigi, Conte Menabrea"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Lynn Conway",
+          "aliases": [
+            "Lynn A. Conway",
+            "Lynn Ann Conway"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Radia Perlman",
+          "aliases": [
+            "Radia Joy Perlman",
+            "Radia J. Perlman"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Sudha Murthy",
+          "aliases": [
+            "Sudha Kulkarni Murthy",
+            "Sudha Murty"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Wilhelm Schickard",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Andrew Y. Ng",
+          "aliases": [
+            "Andrew Ng",
+            "Andrew Yan-Tak Ng"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "David Deutsch",
+          "aliases": [
+            "David Elieser Deutsch"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Judea Pearl",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Leonard Adleman",
+          "aliases": [
+            "Leonard M. Adleman",
+            "Leonard Max Adleman",
+            "Len Adleman"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Magnus Manske",
+          "aliases": [
+            "Heinrich Magnus Manske",
+            "Manske M"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Manuel Blum",
+          "aliases": [
+            "M. Blum"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Rudolf E. Kálmán",
+          "aliases": [
+            "Kalman Rudolf Emil",
+            "R. E. Kalman",
+            "Rudy Emil Kalman",
+            "Rudolf Emil Kálmán"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Seth Godin",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Whitfield Diffie",
+          "aliases": [
+            "Bailey Diffie",
+            "Bailey Whitfield (Whit) Diffie",
+            "Bailey Whitfield Diffie",
+            "W.Diffie",
+            "Whit Diffie"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Will Wright",
+          "aliases": [
+            "William R. Wright",
+            "William Ralph Wright",
+            "William Ralph, Jr. Wright"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Yoshua Bengio",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Yukihiro Matsumoto",
+          "aliases": [
+            "Matz",
+            "Matsumoto Yukihiro",
+            "Yukihiro \"Matz\" Matsumoto"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Avi Wigderson",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Bill Joy",
+          "aliases": [
+            "William Nelson Joy",
+            "William N. Joy"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "David Filo",
+          "aliases": [
+            "David Robert Filo"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Fernando J. Corbató",
+          "aliases": [
+            "Fernando Jose Corbato"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Harry Nyquist",
+          "aliases": [
+            "Harry Theodor Nyqvist"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "James H. Wilkinson",
+          "aliases": [
+            "James Wilkinson",
+            "Jim Wilkinson",
+            "J. H. WIlkinson",
+            "J. Wilkinson",
+            "James Hardy Wilkinson"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Jan Koum",
+          "aliases": [
+            "Yan Borysovych Kum"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "John Tukey",
+          "aliases": [
+            "John W Tukey",
+            "John Wilder Tukey"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Kenneth E. Iverson",
+          "aliases": [
+            "Kenneth Eugene Iverson"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Martin Edward Hellman",
+          "aliases": [
+            "E.Hellman",
+            "Martin E. Hellman",
+            "Martin Hellman"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Pierre Omidyar",
+          "aliases": [
+            "Pierre M. Omidyar",
+            "Pierre Morad Omidyar"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Raj Reddy",
+          "aliases": [
+            "Dabbala Rajagopal \"Raj\" Reddy",
+            "Dabbala Rajagopal Reddy"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Raymond Smullyan",
+          "aliases": [
+            "Raymond Merrill Smullyan"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Robin Li",
+          "aliases": [
+            "Li Yanhong",
+            "Robin Li Yanhong"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Stephen Cole Kleene",
+          "aliases": [
+            "Stephen Kleene"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Ted Nelson",
+          "aliases": [
+            "Theodor H. Nelson",
+            "Theodor Holm Nelson",
+            "Theodor Nelson",
+            "Theodore Nelson"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "William Kahan",
+          "aliases": [
+            "William Morton Kahan"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Andy Rubin",
+          "aliases": [
+            "Andrew Rubin"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Annie Easley",
+          "aliases": [
+            "Annie J. Easley",
+            "Annie Jean Easley"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Bram Cohen",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Brewster Kahle",
+          "aliases": [
+            "Brewster L. Kahle",
+            "Brewster Lurton Kahle"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Bruce Schneier",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Eben Moglen",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Edwin Catmull",
+          "aliases": [
+            "Ed Catmull",
+            "Edwin E. Catmull",
+            "Edwin Earl Catmull"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Jean Bartik",
+          "aliases": [
+            "Betty Jean Jennings",
+            "Jean Jennings Bartik"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Luis von Ahn",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Michael O. Rabin",
+          "aliases": [
+            "Michael Rabin",
+            "Michael Oser Rabin"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Armin Meiwes",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Betty Holberton",
+          "aliases": [
+            "Frances E. Holberton",
+            "Frances Elizabeth Holberton",
+            "Frances Elizabeth Snyder Holberton",
+            "Frances Holberton"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Daði Freyr Pétursson",
+          "aliases": [
+            "Daði Freyr"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Daphne Koller",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Hironobu Sakaguchi",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Jay Wright Forrester",
+          "aliases": [
+            "Jay W. Forrester"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Jef Raskin",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Jim Gray",
+          "aliases": [
+            "James Nicholas \"Jim\" Gray",
+            "James Nicholas Gray"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Kathleen Antonelli",
+          "aliases": [
+            "Kathleen McNulty Mauchly Antonelli",
+            "Kathleen Rita Antonelli",
+            "Kay Antonelli",
+            "Kay Mauchly Antonelli"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Leonard Kleinrock",
+          "aliases": [
+            "Kleinrock"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Ted Chiang",
+          "aliases": [
+            "Chiang Feng-nan",
+            "Jiang Fengnan"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Adrian Lamo",
+          "aliases": [
+            "Adrian Alfonso Lamo",
+            "Adrián Alfonso Lamo Atwood"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Amir Pnueli",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Aubrey de Grey",
+          "aliases": [
+            "Aubrey David Nicholas Jasper de Grey",
+            "Dr. Aubrey De Grey"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Biz Stone",
+          "aliases": [
+            "Isaac Biz Stone",
+            "Christopher Isaac Stone"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Butler Lampson",
+          "aliases": [
+            "Butler W. Lampson",
+            "Butler Wright Lampson"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Evan Spiegel",
+          "aliases": [
+            "Evan Thomas Spiegel"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Jack Tramiel",
+          "aliases": [
+            "Idek Trzmiel",
+            "Jacek Trzemiel",
+            "Jacek Trzmielski",
+            "Juda Jacek Trzmielski",
+            "Idek Tramielski"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Ken Olsen",
+          "aliases": [
+            "Kenneth H. Olsen",
+            "Kenneth Olsen",
+            "Kenneth Harry Olsen"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Robert W. Floyd",
+          "aliases": [
+            "Robert Floyd",
+            "Bob Floyd"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Theo de Raadt",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Todd Howard",
+          "aliases": [
+            "Todd Andrew Howard"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Adele Goldberg",
+          "aliases": [
+            "Adele J. Goldberg",
+            "Adele Jean Goldberg"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Andrew Yao",
+          "aliases": [
+            "Andrew Chi-Chih Yao"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Edward Feigenbaum",
+          "aliases": [
+            "Ed Feigenbaum",
+            "Edward A. Feigenbaum",
+            "Edward Albert Feigenbaum"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Emilio Palma",
+          "aliases": [
+            "Emilio Marcos Des Palma Morella",
+            "Emilio Marcos Palma Morella"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Evan Williams",
+          "aliases": [
+            "Ev Williams",
+            "Evan Clark Williams"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "J. C. R. Licklider",
+          "aliases": [
+            "Lick",
+            "Joseph Carl Robnett Licklider"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "J. Presper Eckert",
+          "aliases": [
+            "John Presper Eckert",
+            "John Adam Presper Eckert, Jr."
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Joan Clarke",
+          "aliases": [
+            "Joan Murray",
+            "Joan Clarke Murray",
+            "Joan Elisabeth Lowther Clarke",
+            "Joan Elisabeth Lowther Clarke Murray",
+            "Joan Elisabeth Lowther Murray"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "John Edward Hopcroft",
+          "aliases": [
+            "John E. Hopcroft",
+            "John Hopcroft"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Jon Postel",
+          "aliases": [
+            "Jonathan B. Postel",
+            "Jonathan Bruce Postel",
+            "Jonathan Postel"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Mary Kenneth Keller",
+          "aliases": [
+            "Mary K. Keller",
+            "Sister Mary K. Keller",
+            "Sister Mary Kenneth",
+            "Sister Mary Kenneth Keller, BVM"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Masahiro Sakurai",
+          "aliases": [
+            "Sakurai",
+            "Masa Sakurai",
+            "Sakurai Masahiro"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Matthias Ettrich",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Michael S. Hart",
+          "aliases": [
+            "Michael Hart",
+            "Michael Stern Hart"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Miguel de Icaza",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Randall Munroe",
+          "aliases": [
+            "Randall Patrick Munroe"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Robert Cailliau",
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Robin Milner",
+          "aliases": [
+            "A. J. R. G. Milner",
+            "Arthur John Robin Gorell Milner"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Ruth Teitelbaum",
+          "aliases": [
+            "Ruth Lichterman"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Scott Cawthon",
+          "aliases": [
+            "Scott Braden Cawthon"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Stuart J. Russell",
+          "aliases": [
+            "Stuart Russell",
+            "Stuart Jonathan Russell"
+          ],
+          "seed_tier": "edge_case"
+        },
+        {
+          "canonical": "Tim O'Reilly",
+          "seed_tier": "edge_case"
+        }
+      ]
+    }
+  ]
+}

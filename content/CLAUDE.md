@@ -1,6 +1,6 @@
 # Content workflow
 
-Answer lists are built offline (Claude chat, Wikidata, Wikipedia lists, GitHub Linguist), reviewed by hand, saved as JSON here, then imported with `npm run seed`. Format: see `_template.json` (copy it) and `schema.json` (editor hints). The validator in `src/lib/content/parse.ts` is the source of truth; `npm test` validates every file in this folder.
+Answer lists are built offline (Claude chat, Wikidata, Wikipedia lists, GitHub Linguist), reviewed by hand, saved as JSON here, then imported with `npm run seed`. Format: see `_template.json` (copy it) and `schema.json` (editor hints). The validator in `src/lib/content/parse.ts` is the source of truth; `npm test` validates every file in this folder. For "Name a famous …" lists, `npm run import-wikidata` drafts a `_wikidata-*.json` file from a SPARQL query (see `scripts/README.md`); review it by hand before moving the prompt into a day file.
 
 ## Files
 
