@@ -1,17 +1,30 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { Viewport } from "./world";
+import { sceneViewport, type Viewport } from "./world";
 
-// Viewport size. Null on the server (the scene renders only in the browser).
+// Viewport size for the scene. Null on the server (the scene renders only in
+// the browser). Ignores the phone keyboard (see sceneViewport).
 let cachedKey = "";
 let cachedViewport: Viewport | null = null;
+
+/** A touch screen, or a focused text field: a resize may be an on-screen keyboard. */
+function keyboardLikely(): boolean {
+  const el = document.activeElement;
+  const typing = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
+  const touch = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+  return typing || touch;
+}
 
 function viewportSnapshot(): Viewport | null {
   const key = `${window.innerWidth}x${window.innerHeight}`;
   if (key !== cachedKey) {
     cachedKey = key;
-    cachedViewport = { width: window.innerWidth, height: window.innerHeight };
+    cachedViewport = sceneViewport(
+      cachedViewport,
+      { width: window.innerWidth, height: window.innerHeight },
+      keyboardLikely(),
+    );
   }
   return cachedViewport;
 }
