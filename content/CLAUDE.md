@@ -25,6 +25,8 @@ npm run seed -- content/2027-01-04.json
 
 Safe to run repeatedly. Matching: question by exact text, answer by normalized canonical name, prompt by (date, position). Reruns add new answers and aliases and update changed seed tiers or categories; they never delete or remove anything (answers carry play counts). An entry is skipped, with nothing written, if its slot holds a different question, its date is in the past, or it breaks the cooldown.
 
+Merging to `main` seeds automatically: `.github/workflows/seed.yml` runs the seed (with `--skip-drafts`, so unfinished days are skipped without failing the run) whenever `content/`, the seed script or `src/lib/content/` changes. It needs the repository secrets `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. A failed run (a bad day file, a cooldown clash) shows in the Actions tab; fix the file and merge again, or rerun it with "Run workflow".
+
 Prompts may return after a 6-month cooldown (183 days) and keep their counts: reuse the exact `text` on the new date; the seed script reuses the existing `questions` row and adds a new `prompts` row. The cooldown is checked by the seed script, not the database. A question's pool can't be changed by the seed script.
 
 ## Difficulty

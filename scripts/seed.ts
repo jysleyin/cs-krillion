@@ -3,6 +3,9 @@
 //   npm run seed -- --dry-run                 preview all content/*.json
 //   npm run seed                              import all content/*.json
 //   npm run seed -- content/2027-w01.json     import specific files
+//   npm run seed -- --skip-drafts             days without all 7 prompts are skipped
+//                                             quietly instead of counting as errors
+//                                             (used by .github/workflows/seed.yml)
 //
 // Files starting with "_" (like _template.json) and schema.json are skipped
 // unless named explicitly. Safe to run repeatedly: see src/lib/content/import.ts.
@@ -42,6 +45,7 @@ function printReport(file: string, report: ImportReport, difficulty: Map<number,
 async function main() {
   const argv = process.argv.slice(2);
   const dryRun = argv.includes("--dry-run");
+  const skipDrafts = argv.includes("--skip-drafts");
   const files = contentFiles(argv.filter((a) => !a.startsWith("--")));
   if (files.length === 0) {
     console.log("No content files found in content/.");
@@ -51,7 +55,9 @@ async function main() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) {
-    console.error("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local.");
+    console.error(
+      "Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (in .env.local, or as repository secrets in GitHub Actions).",
+    );
     process.exit(1);
   }
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -63,6 +69,7 @@ async function main() {
 
   let errors = 0;
   let changes = 0;
+  let drafts = 0;
   for (const file of files) {
     console.log(path.relative(process.cwd(), file));
     let json: unknown;
@@ -86,9 +93,10 @@ async function main() {
 
     const incomplete = incompleteDays(parsed.prompts);
     if (incomplete.length > 0) {
-      for (const e of incomplete) console.log(`  ✗ ${e}`);
+      for (const e of incomplete) console.log(`  ${skipDrafts ? "-" : "✗"} ${e}`);
       console.log("  Skipped this file. Finish the day and run again.\n");
-      errors += incomplete.length;
+      if (skipDrafts) drafts += incomplete.length;
+      else errors += incomplete.length;
       continue;
     }
 
@@ -116,7 +124,8 @@ async function main() {
   }
 
   const verb = dryRun ? "would make" : "made";
-  console.log(`Done: ${verb} ${changes} change${changes === 1 ? "" : "s"}, ${errors} error${errors === 1 ? "" : "s"}.`);
+  const draftNote = drafts > 0 ? `, ${drafts} draft day${drafts === 1 ? "" : "s"} skipped` : "";
+  console.log(`Done: ${verb} ${changes} change${changes === 1 ? "" : "s"}, ${errors} error${errors === 1 ? "" : "s"}${draftNote}.`);
   if (errors > 0) process.exitCode = 1;
 }
 
