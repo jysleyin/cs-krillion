@@ -4,6 +4,7 @@ import {
   isTooClever,
   scoreAnswer,
   tierFromShare,
+  SEEDED_TOO_CLEVER_MIN_PLAYS,
   TOO_CLEVER_MIN_PLAYS,
 } from "@/lib/game/scoring";
 import { SEED_SHARE, SEED_TIERS, TIER_POINTS } from "@/lib/game/tiers";
@@ -23,6 +24,7 @@ describe("tier table", () => {
   it("matches CLAUDE.md seed shares", () => {
     expect(SEED_SHARE).toEqual({
       student: 0.3,
+      too_clever: 0.05,
       intern: 0.1,
       junior: 0.03,
       senior: 0.005,
@@ -157,4 +159,33 @@ describe("Too Clever", () => {
       expect(scoreAnswer({ seedTier: seed, count: 500, total: 1000 }).tier).not.toBe("too_clever");
     },
   );
+});
+
+describe("seeded Too Clever", () => {
+  const score = (count: number, total: number) => scoreAnswer({ seedTier: "too_clever", count, total });
+
+  it("scores Too Clever from the first play", () => {
+    expect(score(0, 0)).toMatchObject({ tier: "too_clever", points: 15 });
+  });
+
+  it(`stays Too Clever before ${SEEDED_TOO_CLEVER_MIN_PLAYS} plays, however few give it`, () => {
+    expect(score(0, SEEDED_TOO_CLEVER_MIN_PLAYS - 1).tier).toBe("too_clever");
+  });
+
+  it("stays Too Clever when at least 1% give it", () => {
+    expect(score(2, 200).tier).toBe("too_clever"); // exactly 1%
+    expect(score(80, 200).tier).toBe("too_clever"); // 40%: still Too Clever, never Student
+  });
+
+  it("reverts to its share-based tier when under 1% give it after 200 plays", () => {
+    // (1 + 200·0.05) / (200 + 200) = 2.75% → Junior
+    expect(score(1, 200)).toMatchObject({ tier: "junior", points: 60 });
+    // (0 + 10) / (5000 + 200) ≈ 0.19% → Senior
+    expect(score(0, 5000).tier).toBe("senior");
+  });
+
+  it("is judged on real share, so it can come back", () => {
+    expect(score(1, 200).tier).toBe("junior");
+    expect(score(30, 1000).tier).toBe("too_clever"); // 3%
+  });
 });

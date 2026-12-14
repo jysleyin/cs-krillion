@@ -11,11 +11,15 @@ export const TIERS = [
 
 export type Tier = (typeof TIERS)[number];
 
-/** Tiers an answer can be seeded with. Too Clever only comes from play data. */
-export type SeedTier = Exclude<Tier, "too_clever">;
+/**
+ * Tiers an answer can be seeded with: all of them. A Too Clever seed is an
+ * answer that looks obscure but that we expect many players to give.
+ */
+export type SeedTier = Tier;
 
 export const SEED_TIERS: readonly SeedTier[] = [
   "student",
+  "too_clever",
   "intern",
   "junior",
   "senior",
@@ -31,9 +35,14 @@ export const TIER_POINTS: Record<Tier, number> = {
   edge_case: 100,
 };
 
-/** Starting share `p` for each seed tier (CLAUDE.md → Rarity scoring). */
+/**
+ * Starting share `p` for each seed tier (CLAUDE.md → Rarity scoring).
+ * Too Clever's 5% is the share that makes an answer Too Clever; it only
+ * matters once a seeded Too Clever answer reverts (see scoring.ts).
+ */
 export const SEED_SHARE: Record<SeedTier, number> = {
   student: 0.3,
+  too_clever: 0.05,
   intern: 0.1,
   junior: 0.03,
   senior: 0.005,

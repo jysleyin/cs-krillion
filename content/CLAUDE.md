@@ -7,7 +7,7 @@ Answer lists are built offline (Claude chat, Wikidata, Wikipedia lists, GitHub L
 - One file per day, named `YYYY-MM-DD.json`, holding the 7 prompts for that date (a test enforces the date match). Every day is a full game of exactly 7: a file can be drafted a few prompts at a time, but `npm run seed` skips it until each of its days has all 7. Files starting with `_` and `schema.json` are never imported.
 - Top level: `{ "$schema": "./schema.json", "prompts": [ ... ] }`.
 - Prompt: `date`, `position` (1–7), `text`, `category`, optional `pool`, `answers` (required for a new question; may be left out when a question returns).
-- Answer: `canonical` (shown to players), optional `aliases`, `seed_tier`: `student` (~30% of players give it) · `intern` (~10%) · `junior` (~3%) · `senior` (~0.5%) · `edge_case` (~0.05%). Never `too_clever`; that comes from play data.
+- Answer: `canonical` (shown to players), optional `aliases`, `seed_tier`: `student` (~30% of players give it) · `intern` (~10%) · `junior` (~3%) · `senior` (~0.5%) · `edge_case` (~0.05%) · `too_clever`: looks obscure but many players will give it ("Brainfuck" for programming languages). Scores Too Clever from the start; after 200 plays, if fewer than 1% of players give it, it reverts to its share-based tier. Use it sparingly, only for answers you're confident about; play data also detects Too Clever answers on its own.
 
 ## Rules that aren't obvious
 
@@ -29,7 +29,7 @@ Prompts may return after a 6-month cooldown (183 days) and keep their counts: re
 
 ## Difficulty
 
-Every prompt is tagged easy, medium or hard, measured by how many well-known answers it has (answers above the popularity threshold: seed tier Student, Intern or Junior, i.e. ≥3% of players):
+Every prompt is tagged easy, medium or hard, measured by how many well-known answers it has (answers above the popularity threshold: seed tier Student, Too Clever, Intern or Junior, i.e. ≥3% of players):
 - easy: 20+ well-known answers
 - medium: 8–19
 - hard: 3–7

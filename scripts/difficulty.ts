@@ -75,7 +75,7 @@ function main() {
     console.log();
   }
 
-  console.log(`Well-known = Student, Intern or Junior seed tier. easy 20+, medium 8–19, hard 3–7.`);
+  console.log(`Well-known = Student, Too Clever, Intern or Junior seed tier. easy 20+, medium 8–19, hard 3–7.`);
   console.log(`${problems} problem(s), ${flagged} wording flag(s).`);
   if (problems > 0) process.exitCode = 1;
 }

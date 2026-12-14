@@ -46,13 +46,13 @@ Budget is **$0**. Use only free tiers. Never add a paid service or a live AI cal
 
 ## Rarity scoring
 
-Starting share `p` by seed tier: Student 30%, Intern 10%, Junior 3%, Senior 0.5%, Edge Case 0.05%.
+Starting share `p` by seed tier: Student 30%, Intern 10%, Junior 3%, Senior 0.5%, Edge Case 0.05%, Too Clever 5%.
 
 Blended share for an answer: `share = (c + 200·p) / (n + 200)`
 where `c` = players who gave this answer, `n` = total accepted plays of the prompt, both summed over every day the question has been played and counted **before** the current guess (so the first player gets the seed tier).
 
 Tier from blended share: ≥20% Student · 5–20% Intern · 1–5% Junior · 0.1–1% Senior · <0.1% Edge Case.
-Too Clever: seed tier was Junior or Senior but real share (`c/n`) ≥5%, once the question has at least 50 plays.
+Too Clever: seed tier was Junior or Senior but real share (`c/n`) ≥5%, once the question has at least 50 plays. An answer can also be seeded Too Clever: it scores Too Clever from the start, and reverts to its share-based tier if its real share is under 1% once the question has 200 plays.
 
 During the day, score with current blended shares (provisional). The nightly finalize job recomputes tiers with all of that day's answers and stores final tiers in `answer_counts.final_tier`. Final scoring leaves one copy of the answer out (`c − 1`, `n − 1`, history up to and including that day), so it scores what everyone *else* said: a lone rare answer keeps its seed tier instead of dropping a tier overnight, and everyone who gave an answer gets the same final tier.
 

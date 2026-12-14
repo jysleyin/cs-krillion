@@ -1,8 +1,8 @@
 // Prompt difficulty (content/CLAUDE.md → Difficulty).
 //
 // A prompt's difficulty comes from how many well-known answers it has:
-// answers seeded Student, Intern or Junior (≥3% of players expected to give
-// them). 20+ is easy, 8–19 medium, 3–7 hard, under 3 too hard to use.
+// answers seeded Student, Too Clever, Intern or Junior (≥3% of players
+// expected to give them). 20+ is easy, 8–19 medium, 3–7 hard, under 3 too hard to use.
 // Used by the seed script (tags, daily mix), the Wikidata generator and
 // `npm run difficulty` (the /weekly-content check).
 
@@ -12,7 +12,7 @@ export type Difficulty = "easy" | "medium" | "hard";
 export type DifficultyTag = Difficulty | "too_hard";
 
 /** Seed tiers that count as well-known (seed share ≥3%). */
-export const WELL_KNOWN_TIERS: ReadonlySet<SeedTier> = new Set<SeedTier>(["student", "intern", "junior"]);
+export const WELL_KNOWN_TIERS: ReadonlySet<SeedTier> = new Set<SeedTier>(["student", "too_clever", "intern", "junior"]);
 
 /** Fewest well-known answers for each difficulty. */
 export const DIFFICULTY_MIN = { easy: 20, medium: 8, hard: 3 } as const;

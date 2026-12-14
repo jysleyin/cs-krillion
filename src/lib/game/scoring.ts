@@ -17,6 +17,11 @@ export const TOO_CLEVER_MIN_PLAYS = 50;
 /** Real share at or above which a Junior/Senior-seeded answer is Too Clever. */
 export const TOO_CLEVER_SHARE = 0.05;
 
+/** A seeded Too Clever answer is judged on real data after this many plays… */
+export const SEEDED_TOO_CLEVER_MIN_PLAYS = 200;
+/** …and reverts to its share-based tier if fewer than this share give it. */
+export const SEEDED_TOO_CLEVER_REVERT_SHARE = 0.01;
+
 // Lower bounds, highest first: ≥20% Student · 5–20% Intern · 1–5% Junior ·
 // 0.1–1% Senior · <0.1% Edge Case.
 const SHARE_FLOORS: readonly [number, Tier][] = [
@@ -57,12 +62,20 @@ export function tierFromShare(share: number): Exclude<Tier, "too_clever"> {
 }
 
 /**
- * Too Clever: seeded Junior or Senior (looked obscure), but at least 5% of
- * real plays give it. Needs TOO_CLEVER_MIN_PLAYS plays first, or one early
- * player would make the real share 100%.
+ * Too Clever, two ways:
+ * - Seeded Too Clever: Too Clever from the first play. After
+ *   SEEDED_TOO_CLEVER_MIN_PLAYS plays, if fewer than 1% of players give it,
+ *   the guess was wrong and it reverts to its share-based tier.
+ * - Detected: seeded Junior or Senior (looked obscure), but at least 5% of
+ *   real plays give it. Needs TOO_CLEVER_MIN_PLAYS plays first, or one early
+ *   player would make the real share 100%.
  */
 export function isTooClever({ seedTier, count, total }: AnswerStats): boolean {
   assertCounts(count, total);
+  if (seedTier === "too_clever") {
+    if (total < SEEDED_TOO_CLEVER_MIN_PLAYS) return true;
+    return count / total >= SEEDED_TOO_CLEVER_REVERT_SHARE - EPSILON;
+  }
   if (seedTier !== "junior" && seedTier !== "senior") return false;
   if (total < TOO_CLEVER_MIN_PLAYS) return false;
   return count / total >= TOO_CLEVER_SHARE - EPSILON;
