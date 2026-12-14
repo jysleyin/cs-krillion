@@ -113,14 +113,22 @@ describe("parseContent: prompt errors", () => {
   });
 });
 
+describe("parseContent: Too Clever seeds", () => {
+  it("accepts too_clever as a seed tier", () => {
+    const r = parse(prompt({ answers: [answer("Brainfuck", { seed_tier: "too_clever" })] }));
+    expect(r.errors).toEqual([]);
+    expect(r.prompts[0].answers[0].seedTier).toBe("too_clever");
+  });
+});
+
 describe("parseContent: answer errors", () => {
   const errorsFor = (answers: unknown[]) => parse(prompt({ answers })).errors.join("\n");
 
   it.each([
     [[answer("")], "answers[0].canonical: must be a non-empty string"],
     [[answer("!!!")], "has no letters or digits"],
-    [[{ canonical: "X" }], "answers[0].seed_tier: must be one of student, intern, junior, senior, edge_case"],
-    [[answer("X", { seed_tier: "too_clever" })], "seed_tier: must be one of"],
+    [[{ canonical: "X" }], "answers[0].seed_tier: must be one of student, too_clever, intern, junior, senior, edge_case"],
+    [[answer("X", { seed_tier: "tooClever" })], "seed_tier: must be one of"],
     [[answer("X", { seed_tier: "Senior" })], "seed_tier: must be one of"],
     [[answer("X", { aliases: "x" })], "aliases: must be an array of strings"],
     [[answer("X", { aliases: [1] })], "aliases: must be an array of strings"],

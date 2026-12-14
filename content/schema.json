@@ -67,8 +67,8 @@
           "description": "Other names that count as this answer. Case, spacing, punctuation and accents are ignored automatically, so don't list those variants."
         },
         "seed_tier": {
-          "enum": ["student", "intern", "junior", "senior", "edge_case"],
-          "description": "Expected rarity before anyone plays: student ~30% of players, intern ~10%, junior ~3%, senior ~0.5%, edge_case ~0.05%."
+          "enum": ["student", "too_clever", "intern", "junior", "senior", "edge_case"],
+          "description": "Expected rarity before anyone plays: student ~30% of players, intern ~10%, junior ~3%, senior ~0.5%, edge_case ~0.05%. too_clever: looks obscure but many players will give it; scores Too Clever (15 pts) from the start, reverting if under 1% give it after 200 plays."
         }
       }
     }

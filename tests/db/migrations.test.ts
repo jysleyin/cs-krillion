@@ -217,6 +217,14 @@ describe("access rules", () => {
     });
   }
 
+  it("allows any seed tier, Too Clever included", async () => {
+    const r = await as<{ seed_tier: string }>(
+      "service_role",
+      "insert into public.answers (question_id, canonical, seed_tier) values (1, 'Brainfuck', 'too_clever') returning seed_tier",
+    );
+    expect(r.rows[0].seed_tier).toBe("too_clever");
+  });
+
   it("service_role can read and write every table", async () => {
     for (const t of [...PRIVATE, "prompts", "questions"]) {
       await expect(as("service_role", `select * from public.${t}`)).resolves.toBeDefined();
