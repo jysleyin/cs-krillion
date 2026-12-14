@@ -1,14 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { fetchToday, postGuess } from "@/lib/play/api";
+import { previousDate } from "@/lib/game/dates";
+import { fetchFinal, fetchToday, postGuess } from "@/lib/play/api";
+import { finalScore, hasScore } from "@/lib/play/final";
 import { gameReducer, initialGameState, nextUnanswered, secondsLeft } from "@/lib/play/game-state";
-import { completedDates, getDeviceId, loadProgress, saveProgress, streak } from "@/lib/play/progress";
+import {
+  completedDates,
+  getDeviceId,
+  loadProgress,
+  saveProgress,
+  streak,
+  totalPoints,
+  type FinalScore,
+} from "@/lib/play/progress";
 import { AnswerForm } from "./AnswerForm";
 import { Intro } from "./Intro";
 import { PromptCard } from "./PromptCard";
 import { Results } from "./Results";
 import { RevealCard } from "./RevealCard";
+import { YesterdayScore } from "./YesterdayScore";
+
+type Yesterday = { provisional: number; final: FinalScore | null };
 
 /** The whole daily game: loads today's prompts, runs the timer, saves progress. */
 export function Game() {
@@ -17,6 +30,7 @@ export function Game() {
   // Set from the browser clock once running (not during prerender).
   const [now, setNow] = useState(0);
   const deviceId = useRef<string | null>(null);
+  const [yesterday, setYesterday] = useState<Yesterday | null>(null);
 
   // Load today's prompts and any saved progress.
   useEffect(() => {
@@ -26,6 +40,7 @@ export function Game() {
       .then((today) => {
         if (cancelled) return;
         setNow(Date.now());
+        void loadYesterday(today.date, () => cancelled, setYesterday);
         dispatch({
           type: "loaded",
           date: today.date,
@@ -98,6 +113,10 @@ export function Game() {
       {state.phase === "error" && <Status tone="error">{state.message}</Status>}
       {state.phase === "empty" && <Status>No prompts today. Check back tomorrow.</Status>}
 
+      {(state.phase === "intro" || state.phase === "results") && yesterday && (
+        <YesterdayScore provisional={yesterday.provisional} final={yesterday.final} />
+      )}
+
       {state.phase === "intro" && (
         <Intro
           promptCount={state.prompts.length}
@@ -143,6 +162,24 @@ export function Game() {
       )}
     </main>
   );
+}
+
+/**
+ * Yesterday's score, finalized once the nightly job has run. The final score
+ * is fetched once, then saved with that day's progress.
+ */
+async function loadYesterday(today: string, cancelled: () => boolean, show: (y: Yesterday) => void) {
+  const progress = loadProgress(localStorage, previousDate(today));
+  if (!hasScore(progress)) return;
+  const provisional = totalPoints(progress);
+  if (progress.final) return show({ provisional, final: progress.final });
+
+  show({ provisional, final: null });
+  const response = await fetchFinal(progress.date);
+  const final = response && finalScore(progress, response);
+  if (!final || cancelled()) return;
+  saveProgress(localStorage, { ...progress, final });
+  show({ provisional, final });
 }
 
 function Status({ children, tone }: { children: React.ReactNode; tone?: "error" }) {

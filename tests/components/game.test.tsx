@@ -5,7 +5,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Game } from "@/components/game/Game";
-import { gameDate } from "@/lib/game/dates";
+import { gameDate, previousDate } from "@/lib/game/dates";
 
 const TODAY = gameDate();
 const PROMPTS = [
@@ -21,6 +21,8 @@ const ANSWERS: Answers = {
 
 let guesses: { promptId: number; text: string; deviceId: string }[];
 let guessStatus: number;
+let finalBody: unknown; // what GET /api/final returns (undefined → 404)
+let finalRequests: string[];
 
 function fakeServer(today: unknown = { date: TODAY, prompts: PROMPTS }, todayStatus = 200) {
   vi.stubGlobal(
@@ -33,6 +35,10 @@ function fakeServer(today: unknown = { date: TODAY, prompts: PROMPTS }, todaySta
         if (guessStatus !== 200) return Response.json({ error: "x" }, { status: guessStatus });
         const hit = ANSWERS[body.text.trim().toLowerCase()];
         return Response.json(hit ? { accepted: true, ...hit } : { accepted: false });
+      }
+      if (url.startsWith("/api/final?")) {
+        finalRequests.push(url);
+        return finalBody === undefined ? new Response("no", { status: 404 }) : Response.json(finalBody);
       }
       return new Response("not found", { status: 404 });
     }),
@@ -50,6 +56,8 @@ beforeEach(() => {
   localStorage.clear();
   guesses = [];
   guessStatus = 200;
+  finalBody = undefined;
+  finalRequests = [];
 });
 
 afterEach(() => {
@@ -190,6 +198,65 @@ describe("Game", () => {
     fakeServer({ error: "x" }, 500);
     render(<Game />);
     expect((await screen.findByRole("alert")).textContent).toContain("Couldn't load today's prompts");
+  });
+
+  describe("yesterday's score", () => {
+    const yesterday = previousDate(TODAY);
+    const saveYesterday = () =>
+      localStorage.setItem(
+        `edgecase:day:${yesterday}`,
+        JSON.stringify({
+          date: yesterday,
+          results: {
+            "5": { kind: "accepted", answerId: 9, canonical: "Zig", tier: "edge_case", points: 100 },
+            "6": { kind: "accepted", answerId: 7, canonical: "Python", tier: "student", points: 10 },
+          },
+          startedAt: {},
+          completed: true,
+        }),
+      );
+
+    it("shows the final score first, and saves it so it's fetched once", async () => {
+      saveYesterday();
+      finalBody = {
+        date: yesterday,
+        finalized: true,
+        prompts: [
+          { promptId: 5, answers: [{ answerId: 9, tier: "senior", points: 85 }] },
+          { promptId: 6, answers: [{ answerId: 7, tier: "student", points: 10 }] },
+        ],
+      };
+      fakeServer();
+      render(<Game />);
+      expect(await screen.findByText(/Yesterday: 95 pts final/)).toBeTruthy();
+      expect(screen.getByText("(was 110 pts during the day)")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Drop to the roots" })).toBeTruthy();
+      expect(finalRequests).toEqual([`/api/final?date=${yesterday}`]);
+
+      const saved = JSON.parse(localStorage.getItem(`edgecase:day:${yesterday}`)!);
+      expect(saved.final).toEqual({ points: 95, tiers: { "5": "senior", "6": "student" } });
+
+      cleanup();
+      render(<Game />);
+      expect(await screen.findByText(/Yesterday: 95 pts final/)).toBeTruthy();
+      expect(finalRequests).toHaveLength(1); // not fetched again
+    });
+
+    it("shows the provisional score until the nightly job has run", async () => {
+      saveYesterday();
+      finalBody = { date: yesterday, finalized: false, prompts: [] };
+      fakeServer();
+      render(<Game />);
+      expect(await screen.findByText(/Yesterday: 110 pts provisional/)).toBeTruthy();
+    });
+
+    it("shows nothing when the player didn't score yesterday", async () => {
+      fakeServer();
+      render(<Game />);
+      await screen.findByRole("button", { name: "Drop to the roots" });
+      expect(screen.queryByText(/Yesterday/)).toBeNull();
+      expect(finalRequests).toEqual([]);
+    });
   });
 
   it("shows the streak on the intro", async () => {

@@ -1,6 +1,8 @@
 // Browser calls to our API routes.
 
+import type { FinalResponse } from "@/lib/finalize/final";
 import { isTier } from "@/lib/game/tiers";
+import { parseFinalResponse } from "./final";
 import type { TodayPrompt, TodayResponse } from "@/lib/today/get-today";
 import type { PromptResult } from "./progress";
 
@@ -26,6 +28,17 @@ export async function fetchToday(fetchFn: typeof fetch = fetch): Promise<TodayRe
     throw new Error("Today's prompts came back in an unexpected shape.");
   }
   return { date: body.date, prompts: body.prompts };
+}
+
+/** Final tiers for a past day, or null if they couldn't be loaded. */
+export async function fetchFinal(date: string, fetchFn: typeof fetch = fetch): Promise<FinalResponse | null> {
+  try {
+    const res = await fetchFn(`/api/final?date=${encodeURIComponent(date)}`);
+    if (!res.ok) return null;
+    return parseFinalResponse(await res.json());
+  } catch {
+    return null;
+  }
 }
 
 export async function postGuess(
