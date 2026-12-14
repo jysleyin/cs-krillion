@@ -1,0 +1,9 @@
+# "Name a famous computer scientist": people whose occupation (P106) is
+# computer scientist (Q82594). Must select ?item and ?sitelinks.
+# {{MIN_SITELINKS}} is filled in from --min-sitelinks.
+SELECT ?item ?sitelinks WHERE {
+  ?item wdt:P31 wd:Q5;
+        wdt:P106 wd:Q82594;
+        wikibase:sitelinks ?sitelinks.
+  FILTER(?sitelinks >= {{MIN_SITELINKS}})
+}
