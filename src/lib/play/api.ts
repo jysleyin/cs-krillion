@@ -8,7 +8,7 @@ import type { PromptResult } from "./progress";
 
 export type GuessOutcome =
   | { kind: "accepted"; result: Extract<PromptResult, { kind: "accepted" }> }
-  | { kind: "rejected" }
+  | { kind: "rejected"; suggestion?: string }
   | { kind: "failed"; message: string };
 
 const isPrompt = (p: unknown): p is TodayPrompt => {
@@ -69,7 +69,10 @@ export async function postGuess(
     return { kind: "failed", message: typeof body.error === "string" ? body.error : "Something went wrong." };
   }
 
-  if (body.accepted === false) return { kind: "rejected" };
+  if (body.accepted === false) {
+    const s = body.suggestion;
+    return typeof s === "string" && s.trim() && s.length <= 100 ? { kind: "rejected", suggestion: s } : { kind: "rejected" };
+  }
   if (
     body.accepted === true &&
     Number.isInteger(body.answerId) &&

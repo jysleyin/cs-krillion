@@ -160,6 +160,22 @@ describe("handleGuess", () => {
     expect(store.rejected.get("1:Cobol")).toBe(2);
   });
 
+  it("offers a suggestion for a partial answer, still logs it, and doesn't count it", async () => {
+    const r = await guess("Brain");
+    expect(r).toEqual({ status: 200, body: { accepted: false, suggestion: "Brainfuck" } });
+    expect(store.rejected.get("1:Brain")).toBe(1);
+    expect(store.counts.size).toBe(0);
+  });
+
+  it("accepts the suggested answer when the player confirms it", async () => {
+    expect((await guess("Brainfuck")).body).toMatchObject({ accepted: true, answerId: 102 });
+  });
+
+  it("doesn't suggest for a short or unrelated guess", async () => {
+    expect((await guess("Java")).body).toEqual({ accepted: false }); // 4 of 10 letters: too little
+    expect((await guess("Cobol")).body).toEqual({ accepted: false });
+  });
+
   it("does not log empty or symbol-only guesses", async () => {
     for (const text of ["", "   ", "???"]) {
       expect((await guess(text)).body).toEqual({ accepted: false });

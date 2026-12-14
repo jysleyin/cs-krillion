@@ -2,7 +2,7 @@
 // unit-tested with a fake store. The route wires in the Supabase store.
 
 import { gameDate } from "@/lib/game/dates";
-import { matchAnswer, type AnswerEntry } from "@/lib/game/match";
+import { matchAnswer, suggestAnswer, type AnswerEntry } from "@/lib/game/match";
 import { normalize } from "@/lib/game/normalize";
 import { scoreAnswer } from "@/lib/game/scoring";
 import type { Tier } from "@/lib/game/tiers";
@@ -46,7 +46,8 @@ export interface GuessContext {
 }
 
 export type GuessResponseBody =
-  | { accepted: false }
+  /** `suggestion`: a canonical name to offer as "Did you mean …?" (see suggestAnswer). */
+  | { accepted: false; suggestion?: string }
   | { accepted: true; answerId: number; canonical: string; tier: Tier; points: number }
   | { error: string };
 
@@ -121,7 +122,11 @@ export async function handleGuess(body: unknown, ctx: GuessContext): Promise<Gue
   if (!match) {
     // Log real attempts only; empty or symbol-only input isn't worth reviewing.
     if (normalize(guess.text)) await store.recordRejected(prompt.id, guess.text.trim());
-    return { status: 200, body: { accepted: false } };
+    const suggestion = suggestAnswer(guess.text, answers);
+    return {
+      status: 200,
+      body: suggestion ? { accepted: false, suggestion: suggestion.canonical } : { accepted: false },
+    };
   }
 
   const record = await store.recordAccepted(prompt.id, match.answer.id, deviceHash);

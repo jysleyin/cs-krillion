@@ -21,6 +21,8 @@ export interface GameState {
   promptId: number | null;
   pending: boolean; // a guess is in flight
   expired: boolean; // the current prompt's timer ran out
+  /** "Did you mean …?" offered for the last rejected guess. */
+  suggestion: string | null;
 }
 
 export type GameAction =
@@ -28,7 +30,7 @@ export type GameAction =
   | { type: "loaded"; date: string; prompts: TodayPrompt[]; progress: DayProgress; now: number }
   | { type: "start"; now: number }
   | { type: "submit" }
-  | { type: "rejected" }
+  | { type: "rejected"; suggestion?: string }
   | { type: "accepted"; result: Extract<PromptResult, { kind: "accepted" }> }
   | { type: "requestFailed"; message: string }
   | { type: "timeUp" }
@@ -44,6 +46,7 @@ export const initialGameState: GameState = {
   promptId: null,
   pending: false,
   expired: false,
+  suggestion: null,
 };
 
 export function nextUnanswered(prompts: TodayPrompt[], progress: DayProgress): TodayPrompt | undefined {
@@ -68,6 +71,7 @@ function startPrompt(state: GameState, promptId: number, now: number): GameState
     message: null,
     pending: false,
     expired: false,
+    suggestion: null,
     progress: { ...state.progress, startedAt },
   };
 }
@@ -79,6 +83,7 @@ function record(state: GameState, result: PromptResult): GameState {
     phase: "reveal",
     pending: false,
     message: null,
+    suggestion: null,
     progress: { ...state.progress, results: { ...state.progress.results, [state.promptId]: result } },
   };
 }
@@ -114,13 +119,17 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case "submit":
-      return state.phase === "playing" && !state.pending ? { ...state, pending: true, message: null } : state;
+      return state.phase === "playing" && !state.pending
+        ? { ...state, pending: true, message: null, suggestion: null }
+        : state;
 
     case "rejected":
       if (state.phase !== "playing") return state;
       // A rejected final guess (after time ran out) ends the prompt.
       if (state.expired) return record(state, { kind: "missed" });
-      return { ...state, pending: false, message: "Not on the list. Try another." };
+      return action.suggestion
+        ? { ...state, pending: false, message: null, suggestion: action.suggestion }
+        : { ...state, pending: false, message: "Not on the list. Try another." };
 
     case "accepted":
       return state.phase === "playing" ? record(state, action.result) : state;
