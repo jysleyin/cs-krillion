@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Plays the whole game in a simulated browser, with a fake server.
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Game } from "@/components/game/Game";
@@ -56,7 +56,18 @@ function saveDay(progress: Record<string, unknown>) {
   );
 }
 
+/** Pretend the player does (or doesn't) prefer reduced motion: no pans, no waits. */
+function reducedMotion(reduce: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: reduce && query.includes("reduce"),
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+}
+
 beforeEach(() => {
+  reducedMotion(true);
   localStorage.clear();
   guesses = [];
   guessStatus = 200;
@@ -86,7 +97,7 @@ describe("Game", () => {
     expect((input as HTMLInputElement).value).toBe("");
 
     await user.type(input, "JS{Enter}");
-    expect(await screen.findByText("Junior")).toBeTruthy();
+    expect(within(await screen.findByRole("region", { name: "Result" })).getByText("Junior")).toBeTruthy();
     expect(screen.getByText("+60 pts")).toBeTruthy();
     expect(screen.getByText("JavaScript: caught a ladybug on a branch.")).toBeTruthy();
 
@@ -168,7 +179,7 @@ describe("Game", () => {
     const user = userEvent.setup();
     render(<Game />);
     await user.type(await screen.findByLabelText("Your answer"), "JS"); // no Enter
-    expect(await screen.findByText("Junior", {}, { timeout: 4000 })).toBeTruthy();
+    expect(within(await screen.findByRole("region", { name: "Result" }, { timeout: 4000 })).getByText("Junior")).toBeTruthy();
     expect(guesses).toEqual([expect.objectContaining({ promptId: 11, text: "JS" })]);
   });
 
@@ -307,5 +318,80 @@ describe("Game", () => {
     fakeServer();
     render(<Game />);
     expect(await screen.findByText("Streak: 1 day")).toBeTruthy();
+  });
+});
+
+describe("Game with motion (camera pans)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("starts the timer only after dropping, and reveals only after climbing", async () => {
+    reducedMotion(false);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fakeServer();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<Game />);
+
+    await user.click(await screen.findByRole("button", { name: "Drop to the roots" }));
+    expect(screen.getByRole("button", { name: "Dropping…" })).toBeTruthy();
+    expect(screen.queryByLabelText("Your answer")).toBeNull();
+    const saved = () => JSON.parse(localStorage.getItem(`edgecase:day:${TODAY}`) ?? "{}");
+    expect(saved().startedAt ?? {}).toEqual({}); // no timer running during the drop
+
+    await act(() => vi.advanceTimersByTimeAsync(1400));
+    expect(screen.getByRole("heading", { name: "Name a programming language" })).toBeTruthy();
+    expect(Object.keys(saved().startedAt)).toEqual(["11"]);
+
+    await user.type(screen.getByLabelText("Your answer"), "JS{Enter}");
+    await waitFor(() => expect(guesses).toHaveLength(1));
+    // Climbing: no card yet.
+    expect(screen.queryByRole("region", { name: "Result" })).toBeNull();
+
+    await act(() => vi.advanceTimersByTimeAsync(1500));
+    expect(within(screen.getByRole("region", { name: "Result" })).getByText("Junior")).toBeTruthy();
+    expect(screen.getAllByText("26 m").length).toBeGreaterThan(0); // height meter climbed
+
+    // Next: back down to the roots before the next timer starts.
+    await user.click(screen.getByRole("button", { name: "Next prompt" }));
+    expect(screen.queryByRole("heading", { name: "Name a database" })).toBeNull();
+    expect(saved().startedAt["12"]).toBeUndefined();
+    await act(() => vi.advanceTimersByTimeAsync(1400));
+    expect(screen.getByRole("heading", { name: "Name a database" })).toBeTruthy();
+    expect(saved().startedAt["12"]).toBeTypeOf("number");
+  });
+
+  it("shows a missed prompt's card right away (nothing to climb)", async () => {
+    reducedMotion(false);
+    saveDay({ startedAt: { "11": Date.now() - 30_000 } });
+    fakeServer();
+    render(<Game />);
+    expect(await screen.findByText("Time's up")).toBeTruthy();
+  });
+});
+
+describe("Scene", () => {
+  it("draws caught bugs and '?' outlines for the rest", async () => {
+    saveDay({
+      results: {
+        "11": { kind: "accepted", answerId: 1, canonical: "JavaScript", tier: "junior", points: 60 },
+        "12": { kind: "missed" },
+      },
+      completed: true,
+    });
+    fakeServer();
+    const { container } = render(<Game />);
+    await screen.findByRole("heading", { name: /Today you climbed/ });
+
+    const world = screen.getByTestId("scene-world");
+    expect(world.closest("[aria-hidden='true']")).toBeTruthy(); // decorative
+    expect(world.querySelector("svg")?.getAttribute("shape-rendering")).toBe("crispEdges");
+    // 6 tier spots: 1 bug drawn, 5 faint outlines.
+    expect(world.querySelectorAll("g[opacity='0.35']")).toHaveLength(5);
+    expect(container.querySelectorAll(".firefly").length).toBeGreaterThan(5);
+
+    // Results list uses sprites, labelled by the text beside them.
+    expect(screen.getByText("JavaScript")).toBeTruthy();
+    expect(screen.getByText("Missed")).toBeTruthy();
   });
 });

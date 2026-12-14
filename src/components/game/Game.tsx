@@ -1,6 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { HeightMeter } from "@/components/scene/HeightMeter";
+import { Scene } from "@/components/scene/Scene";
+import { TierLadder } from "@/components/scene/TierLadder";
 import { previousDate } from "@/lib/game/dates";
 import { fetchFinal, fetchToday, postGuess } from "@/lib/play/api";
 import { finalScore, hasScore } from "@/lib/play/final";
@@ -12,8 +15,12 @@ import {
   saveProgress,
   streak,
   totalPoints,
+  type DayProgress,
   type FinalScore,
 } from "@/lib/play/progress";
+import { cameraFor, caughtTiers, currentTier } from "@/lib/scene/climb";
+import { PAN_MS, useReducedMotion } from "@/lib/scene/hooks";
+import { metersFor } from "@/lib/scene/world";
 import { AnswerForm } from "./AnswerForm";
 import { Intro } from "./Intro";
 import { PromptCard } from "./PromptCard";
@@ -21,7 +28,7 @@ import { Results } from "./Results";
 import { RevealCard } from "./RevealCard";
 import { YesterdayScore } from "./YesterdayScore";
 
-type Yesterday = { provisional: number; final: FinalScore | null };
+export type Yesterday = { progress: DayProgress; provisional: number; final: FinalScore | null };
 
 /** The whole daily game: loads today's prompts, runs the timer, saves progress. */
 export function Game() {
@@ -31,6 +38,21 @@ export function Game() {
   const [now, setNow] = useState(0);
   const deviceId = useRef<string | null>(null);
   const [yesterday, setYesterday] = useState<Yesterday | null>(null);
+
+  // Camera pans (skipped with reduced motion). Timers start only after a pan,
+  // so panning never eats into the 25 seconds.
+  const panMs = useReducedMotion() ? 0 : PAN_MS;
+  const [dropping, setDropping] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [revealedId, setRevealedId] = useState<number | null>(null);
+  const timeouts = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const later = useCallback((ms: number, fn: () => void) => {
+    timeouts.current.push(setTimeout(fn, ms));
+  }, []);
+  useEffect(() => {
+    const list = timeouts.current;
+    return () => list.forEach(clearTimeout);
+  }, []);
 
   // Load today's prompts and any saved progress.
   useEffect(() => {
@@ -100,70 +122,141 @@ export function Game() {
     else dispatch({ type: "missed" });
   }, [state.phase, state.expired, state.pending, text, submit]);
 
-  const next = () => {
-    setText("");
-    setNow(Date.now());
-    dispatch({ type: "next", now: Date.now() });
+  const tier = currentTier(state);
+  const climbed = state.phase === "reveal" && tier !== null;
+
+  // An accepted answer: pan up first, then pop in the reveal card.
+  useEffect(() => {
+    if (state.phase !== "reveal" || !climbed || panMs === 0) return;
+    const id = setTimeout(() => setRevealedId(state.promptId), panMs);
+    return () => clearTimeout(id);
+  }, [state.phase, state.promptId, climbed, panMs]);
+  const showReveal = !climbed || panMs === 0 || revealedId === state.promptId;
+
+  const start = () => {
+    if (dropping) return;
+    const go = () => {
+      setDropping(false);
+      setNow(Date.now());
+      dispatch({ type: "start", now: Date.now() });
+    };
+    if (panMs === 0) return go();
+    setDropping(true);
+    later(panMs, go);
   };
+
+  const next = () => {
+    if (leaving) return;
+    const isLast = !nextUnanswered(state.prompts, state.progress);
+    const go = () => {
+      setLeaving(false);
+      setText("");
+      setNow(Date.now());
+      dispatch({ type: "next", now: Date.now() });
+    };
+    // Back down to the roots before the next timer starts (not after the last).
+    if (panMs === 0 || isLast || !climbed) return go();
+    setLeaving(true);
+    later(panMs, go);
+  };
+
+  const caught = useMemo(() => caughtTiers(state.progress), [state.progress]);
+  const camera = cameraFor(state, { dropping, leaving });
+  const meters = metersFor(camera);
+  const inGame = state.phase === "playing" || state.phase === "reveal" || state.phase === "results";
 
   const current = state.prompts.find((p) => p.id === state.promptId);
   const index = current ? state.prompts.indexOf(current) : -1;
 
   return (
-    <main className="mx-auto flex h-dvh w-full max-w-md flex-col gap-4 p-4">
-      {state.phase === "loading" && <Status>Loading today&apos;s prompts…</Status>}
-      {state.phase === "error" && <Status tone="error">{state.message}</Status>}
-      {state.phase === "empty" && <Status>No prompts today. Check back tomorrow.</Status>}
+    <>
+      <Scene camera={camera} caught={caught} panMs={panMs} />
 
-      {(state.phase === "intro" || state.phase === "results") && yesterday && (
-        <YesterdayScore provisional={yesterday.provisional} final={yesterday.final} />
-      )}
+      <main
+        className={`relative mx-auto flex h-dvh w-full max-w-md flex-col gap-4 p-4 ${inGame ? "pr-12 lg:mx-6 lg:h-auto lg:max-h-dvh lg:pt-6 lg:pr-4" : ""} ${
+          state.phase === "results" ? "overflow-y-auto" : ""
+        }`}
+      >
+        {state.phase === "loading" && <Status>Loading today&apos;s prompts…</Status>}
+        {state.phase === "error" && <Status tone="error">{state.message}</Status>}
+        {state.phase === "empty" && <Status>No prompts today. Check back tomorrow.</Status>}
 
-      {state.phase === "intro" && (
-        <Intro
-          promptCount={state.prompts.length}
-          streak={streak(completedDates(localStorage), state.date)}
-          onStart={() => {
-            setNow(Date.now());
-            dispatch({ type: "start", now: Date.now() });
-          }}
-        />
-      )}
+        {(state.phase === "intro" || state.phase === "results") && yesterday && (
+          <YesterdayScore progress={yesterday.progress} provisional={yesterday.provisional} final={yesterday.final} />
+        )}
 
-      {(state.phase === "playing" || state.phase === "reveal") && current && (
+        {state.phase === "intro" && (
+          <Intro
+            promptCount={state.prompts.length}
+            streak={streak(completedDates(localStorage), state.date)}
+            onStart={start}
+            busy={dropping}
+          />
+        )}
+
+        {(state.phase === "playing" || state.phase === "reveal") && current && (
+          <>
+            <PromptCard prompt={current} number={index + 1} total={state.prompts.length} />
+            <div className="flex-1 lg:hidden" />
+            {state.phase === "playing" ? (
+              <AnswerForm
+                key={current.id}
+                value={text}
+                onChange={setText}
+                onSubmit={() => void submit()}
+                secondsLeft={remaining}
+                pending={state.pending}
+                message={state.message}
+                suggestion={state.suggestion}
+              />
+            ) : (
+              showReveal && (
+                <RevealCard
+                  result={state.progress.results[current.id]}
+                  isLast={!nextUnanswered(state.prompts, state.progress)}
+                  onNext={next}
+                  busy={leaving}
+                />
+              )
+            )}
+          </>
+        )}
+
+        {state.phase === "results" && (
+          <Results
+            date={state.date}
+            prompts={state.prompts}
+            progress={state.progress}
+            streak={streak([...completedDates(localStorage), state.date], state.date)}
+          />
+        )}
+      </main>
+
+      {inGame && (
         <>
-          <PromptCard prompt={current} number={index + 1} total={state.prompts.length} />
-          <div className="flex-1" />
-          {state.phase === "playing" ? (
-            <AnswerForm
-              key={current.id}
-              value={text}
-              onChange={setText}
-              onSubmit={() => void submit()}
-              secondsLeft={remaining}
-              pending={state.pending}
-              message={state.message}
-              suggestion={state.suggestion}
-            />
-          ) : (
-            <RevealCard
-              result={state.progress.results[current.id]}
-              isLast={!nextUnanswered(state.prompts, state.progress)}
-              onNext={next}
-            />
-          )}
+          {/* Phone: height meter on the right edge. */}
+          <HeightMeter
+            meters={meters}
+            durationMs={panMs}
+            className="fixed top-1/2 right-2 h-[40dvh] -translate-y-1/2 lg:hidden"
+          />
+          {/* Desktop: height, points and the tier ladder, top right. */}
+          <aside
+            aria-label="Your climb"
+            className="fixed top-6 right-6 hidden w-72 gap-3 border-2 border-panel-border bg-panel/90 p-3 lg:flex"
+          >
+            <HeightMeter meters={meters} durationMs={panMs} />
+            <div className="flex flex-1 flex-col gap-2">
+              <p className="flex justify-between text-xs text-ink-muted">
+                <span>Today</span>
+                <span className="text-accent">{totalPoints(state.progress)} XP</span>
+              </p>
+              <TierLadder caught={caught} current={tier} />
+            </div>
+          </aside>
         </>
       )}
-
-      {state.phase === "results" && (
-        <Results
-          date={state.date}
-          prompts={state.prompts}
-          progress={state.progress}
-          streak={streak([...completedDates(localStorage), state.date], state.date)}
-        />
-      )}
-    </main>
+    </>
   );
 }
 
@@ -175,19 +268,22 @@ async function loadYesterday(today: string, cancelled: () => boolean, show: (y: 
   const progress = loadProgress(localStorage, previousDate(today));
   if (!hasScore(progress)) return;
   const provisional = totalPoints(progress);
-  if (progress.final) return show({ provisional, final: progress.final });
+  if (progress.final) return show({ progress, provisional, final: progress.final });
 
-  show({ provisional, final: null });
+  show({ progress, provisional, final: null });
   const response = await fetchFinal(progress.date);
   const final = response && finalScore(progress, response);
   if (!final || cancelled()) return;
   saveProgress(localStorage, { ...progress, final });
-  show({ provisional, final });
+  show({ progress, provisional, final });
 }
 
 function Status({ children, tone }: { children: React.ReactNode; tone?: "error" }) {
   return (
-    <p role={tone === "error" ? "alert" : "status"} className={`m-auto text-center font-pixel ${tone === "error" ? "text-danger" : "text-ink-muted"}`}>
+    <p
+      role={tone === "error" ? "alert" : "status"}
+      className={`m-auto border-2 border-panel-border bg-panel/90 p-3 text-center ${tone === "error" ? "text-danger" : "text-ink-muted"}`}
+    >
       {children}
     </p>
   );

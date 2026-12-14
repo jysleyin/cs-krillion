@@ -54,3 +54,25 @@
   image-rendering: pixelated;
   shape-rendering: crispEdges;
 }
+
+/* Scene animations: stepped, for the pixel feel. */
+@keyframes twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@keyframes firefly {
+  0%, 100% { opacity: 0.15; }
+  40% { opacity: 1; }
+  70% { opacity: 0.5; }
+}
+@keyframes pop-in {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.twinkle { animation: twinkle 4s steps(2, jump-none) infinite; }
+.firefly { animation: firefly 2.6s steps(3, jump-none) infinite; }
+.pop-in { animation: pop-in 240ms steps(4, end) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .twinkle, .firefly, .pop-in { animation: none; }
+}
