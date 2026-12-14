@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { MAX_GUESS_LENGTH } from "@/lib/guess/limits";
 
 interface AnswerFormProps {
@@ -7,9 +8,8 @@ interface AnswerFormProps {
   secondsLeft: number;
   pending: boolean;
   message: string | null;
-  /** "Did you mean …?" for the last rejected guess. */
+  /** "Did you mean …?" for the last rejected guess; the Game puts it in the box. */
   suggestion?: string | null;
-  onAcceptSuggestion?: (suggestion: string) => void;
 }
 
 /**
@@ -24,10 +24,17 @@ export function AnswerForm({
   pending,
   message,
   suggestion,
-  onAcceptSuggestion,
 }: AnswerFormProps) {
   const seconds = Math.ceil(secondsLeft);
   const urgent = seconds <= 5;
+  const input = useRef<HTMLInputElement>(null);
+  // The suggestion is shown while it's still what's in the box.
+  const suggesting = !!suggestion && value === suggestion;
+
+  // Select the suggestion so Enter submits it and typing replaces it.
+  useEffect(() => {
+    if (suggestion) input.current?.select();
+  }, [suggestion]);
 
   return (
     <form
@@ -37,25 +44,9 @@ export function AnswerForm({
         onSubmit();
       }}
     >
-      <div aria-live="polite" className="min-h-5 text-sm">
-        {suggestion ? (
-          <p className="flex flex-wrap items-center gap-2 text-ink">
-            <span>
-              Did you mean <strong className="font-pixel text-accent">{suggestion}</strong>?
-            </span>
-            <button
-              type="button"
-              onClick={() => onAcceptSuggestion?.(suggestion)}
-              disabled={pending}
-              className="border-2 border-accent px-2 py-0.5 font-pixel text-xs text-accent hover:bg-accent hover:text-accent-ink disabled:opacity-50"
-            >
-              Yes
-            </button>
-          </p>
-        ) : (
-          <p className="text-danger">{message}</p>
-        )}
-      </div>
+      <p aria-live="polite" className={`min-h-5 text-sm ${suggesting ? "text-accent" : "text-danger"}`}>
+        {suggesting ? "Did you mean this? Press Enter to submit." : message}
+      </p>
       <div className="flex items-end gap-2">
         <div className="flex flex-1 flex-col gap-1">
           <label htmlFor="answer" className="font-pixel text-xs text-ink-muted">
@@ -63,6 +54,7 @@ export function AnswerForm({
           </label>
           <input
             id="answer"
+            ref={input}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             maxLength={MAX_GUESS_LENGTH}

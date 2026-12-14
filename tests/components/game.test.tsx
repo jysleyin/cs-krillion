@@ -181,32 +181,41 @@ describe("Game", () => {
     expect(await screen.findByText("Time's up", {}, { timeout: 4000 })).toBeTruthy();
   });
 
-  it("offers 'Did you mean …?' and accepts the suggestion with one click", async () => {
+  it("puts the suggestion in the box; Enter submits it", async () => {
     fakeServer();
     const user = userEvent.setup();
     render(<Game />);
     await user.click(await screen.findByRole("button", { name: "Drop to the roots" }));
 
-    await user.type(screen.getByLabelText("Your answer"), "merge{Enter}");
-    expect(await screen.findByText("Merge sort")).toBeTruthy();
-    expect(screen.getByText(/Did you mean/)).toBeTruthy();
+    const input = screen.getByLabelText("Your answer") as HTMLInputElement;
+    await user.type(input, "merge{Enter}");
+    expect(await screen.findByText("Did you mean this? Press Enter to submit.")).toBeTruthy();
+    expect(input.value).toBe("Merge sort");
     expect(screen.queryByText("Not on the list. Try another.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Yes" })).toBeNull();
+    // Selected, so typing would replace it.
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, "Merge sort".length]);
 
-    await user.click(screen.getByRole("button", { name: "Yes" }));
+    await user.keyboard("{Enter}");
     expect(await screen.findByText("+10 pts")).toBeTruthy();
     expect(guesses.map((g) => g.text)).toEqual(["merge", "Merge sort"]);
   });
 
-  it("drops the suggestion when the player types another guess instead", async () => {
+  it("typing replaces the suggestion and hides the hint", async () => {
     fakeServer();
     const user = userEvent.setup();
     render(<Game />);
     await user.click(await screen.findByRole("button", { name: "Drop to the roots" }));
-    await user.type(screen.getByLabelText("Your answer"), "merge{Enter}");
+    const input = screen.getByLabelText("Your answer") as HTMLInputElement;
+    await user.type(input, "merge{Enter}");
     await screen.findByText(/Did you mean/);
-    await user.type(screen.getByLabelText("Your answer"), "cobol{Enter}");
-    expect(await screen.findByText("Not on the list. Try another.")).toBeTruthy();
+
+    await user.keyboard("cobol"); // replaces the selected suggestion
+    expect(input.value).toBe("cobol");
     expect(screen.queryByText(/Did you mean/)).toBeNull();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("Not on the list. Try another.")).toBeTruthy();
+    expect(guesses.map((g) => g.text)).toEqual(["merge", "cobol"]);
   });
 
   it("shows a rate-limit message and lets the player keep going", async () => {

@@ -75,8 +75,8 @@ export function Game() {
     if (state.phase === "playing" && !state.expired && remaining <= 0) dispatch({ type: "timeUp" });
   }, [state.phase, state.expired, remaining]);
 
-  // `guess` overrides the typed text (used when accepting a suggestion).
-  const submit = useCallback(async (guess: string = text) => {
+  const submit = useCallback(async () => {
+    const guess = text;
     if (state.phase !== "playing" || state.pending || state.promptId === null || !deviceId.current) return;
     if (!guess.trim() && !state.expired) return;
     dispatch({ type: "submit" });
@@ -86,7 +86,8 @@ export function Game() {
       setText("");
     } else if (outcome.kind === "rejected") {
       dispatch({ type: "rejected", suggestion: outcome.suggestion });
-      setText("");
+      // Krillion-style: put the suggestion in the box; Enter submits it.
+      setText(outcome.suggestion ?? "");
     } else {
       dispatch({ type: "requestFailed", message: outcome.message });
     }
@@ -143,7 +144,6 @@ export function Game() {
               pending={state.pending}
               message={state.message}
               suggestion={state.suggestion}
-              onAcceptSuggestion={(s) => void submit(s)}
             />
           ) : (
             <RevealCard
