@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, type CSSProperties } from "react";
+import { memo, useMemo, type CSSProperties } from "react";
 import { SPARKS } from "@/lib/art/burst";
 import { BUG_SPRITES, GOLDEN_BUTTERFLY } from "@/lib/art/sprites";
 import { TIERS, type Tier } from "@/lib/game/tiers";
 import { PAN_STEPS, useViewport } from "@/lib/scene/hooks";
+import { PixelCanvas } from "./PixelCanvas";
 import { buildScene, bugPosition, cameraOffset, worldLayout, type CameraTarget } from "@/lib/scene/world";
 
 interface SceneProps {
@@ -60,7 +61,27 @@ function ButterflyBurst() {
  * Full-screen pixel forest behind the game. Decorative (aria-hidden): the
  * height meter and the cards carry the same information as text.
  */
-export function Scene({ camera, caught, panMs, burstKey = null }: SceneProps) {
+export const Scene = memo(SceneView, sameSceneProps);
+
+/**
+ * The game re-renders every timer tick with a fresh camera object; the scene
+ * only needs to re-render when what it shows actually changes.
+ */
+function sameSceneProps(a: SceneProps, b: SceneProps): boolean {
+  return (
+    sameCamera(a.camera, b.camera) &&
+    a.caught === b.caught &&
+    a.panMs === b.panMs &&
+    (a.burstKey ?? null) === (b.burstKey ?? null)
+  );
+}
+
+function sameCamera(a: CameraTarget, b: CameraTarget): boolean {
+  if (a.kind === "top" || b.kind === "top") return a.kind === b.kind;
+  return a.meters === b.meters;
+}
+
+function SceneView({ camera, caught, panMs, burstKey = null }: SceneProps) {
   const viewport = useViewport();
   const layout = useMemo(() => (viewport ? worldLayout(viewport) : null), [viewport]);
   const art = useMemo(() => (layout ? buildScene(layout.width) : null), [layout]);
@@ -72,11 +93,19 @@ export function Scene({ camera, caught, panMs, burstKey = null }: SceneProps) {
   const pxHeight = layout.height * scale;
   const x = -Math.floor((pxWidth - viewport.width) / 2);
   const y = -cameraOffset(camera, layout, viewport.height);
+  const svgProps = {
+    width: pxWidth,
+    height: pxHeight,
+    viewBox: `0 0 ${layout.width} ${layout.height}`,
+    shapeRendering: "crispEdges",
+    className: "absolute top-0 left-0 block",
+  } as const;
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden bg-sky-deep">
       <div
         data-testid="scene-world"
+        className="relative"
         style={{
           width: pxWidth,
           height: pxHeight,
@@ -84,22 +113,16 @@ export function Scene({ camera, caught, panMs, burstKey = null }: SceneProps) {
           transition: panMs > 0 ? `transform ${panMs}ms steps(${PAN_STEPS}, end)` : "none",
         }}
       >
-        <svg
-          width={pxWidth}
-          height={pxHeight}
-          viewBox={`0 0 ${layout.width} ${layout.height}`}
-          shapeRendering="crispEdges"
-          className="block"
-        >
-          {art.sky.map((r, i) => (
-            <rect key={`k${i}`} x={r.x} y={r.y} width={r.w} height={r.h} fill={r.fill} />
-          ))}
+        {/* Static art is pre-rendered into small canvases; only what animates or
+            changes (stars, bugs, fireflies) stays SVG. Stars sit behind the trees. */}
+        <PixelCanvas width={layout.width} height={layout.height} rects={art.sky} scale={scale} />
+        <svg {...svgProps}>
           {art.stars.map((s, i) => (
             <rect key={`s${i}`} className="twinkle" style={{ animationDelay: `${s.delay}s` }} x={s.x} y={s.y} width={1} height={1} fill={s.fill} />
           ))}
-          {art.rects.map((r, i) => (
-            <rect key={i} x={r.x} y={r.y} width={r.w} height={r.h} fill={r.fill} />
-          ))}
+        </svg>
+        <PixelCanvas width={layout.width} height={layout.height} rects={art.rects} scale={scale} />
+        <svg {...svgProps}>
           {TIERS.map((tier) => {
             if (!caught.has(tier)) return null; // uncaught tiers aren't drawn
             const pos = bugPosition(tier, art.centerX);

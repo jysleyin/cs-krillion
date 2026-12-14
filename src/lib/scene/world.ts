@@ -1,5 +1,6 @@
 // The pixel-art world: a night forest with one tall tree. Everything is in
-// "art pixels" and drawn as SVG rects; the Scene component scales the world
+// "art pixels". The Scene pre-renders the static rects (sky, forest) into small
+// canvases, keeps stars, bugs and fireflies as SVG, and scales the world
 // by a whole number (so edges stay crisp) and pans a camera over it.
 //
 // Vertical layout (art px, y grows downward):
