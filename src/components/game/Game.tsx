@@ -178,7 +178,7 @@ export function Game() {
       <main
         className={`relative mx-auto flex h-dvh w-full flex-col gap-4 p-4 ${
           onResults
-            ? "max-w-[420px] overflow-y-auto lg:pt-6" // one centered column, phone and desktop
+            ? "max-w-[600px] overflow-y-auto lg:pt-6" // one centered column, phone and desktop
             : `max-w-md ${inGame ? "pr-12 lg:mx-6 lg:h-auto lg:max-h-dvh lg:pt-6 lg:pr-4" : ""}`
         }`}
       >

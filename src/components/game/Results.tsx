@@ -29,7 +29,7 @@ export function Results({ date, prompts, progress, streak }: ResultsProps) {
           <span
             aria-hidden="true"
             className="score-count block text-accent"
-            style={{ fontSize: "clamp(64px, 20vw, 112px)", "--score": score } as CSSProperties}
+            style={{ fontSize: "clamp(36px, 10vw, 48px)", "--score": score } as CSSProperties}
           />
           <span className="sr-only">
             {score} out of {maxScore} XP
@@ -38,14 +38,15 @@ export function Results({ date, prompts, progress, streak }: ResultsProps) {
         <p aria-hidden="true" className="text-lg text-ink-muted">
           / {maxScore} XP
         </p>
-        <p className="flex items-center gap-3 text-[22px]" style={{ color: top ? TIER_COLORS[top] : undefined }}>
-          <BugSprite tier={top} size={48} className="shrink-0" />
+        <p className="flex items-center gap-2 text-sm" style={{ color: top ? TIER_COLORS[top] : undefined }}>
+          <BugSprite tier={top} size={32} className="shrink-0" />
           <span className={top ? undefined : "text-ink-muted"}>{top ? `${TIER_INFO[top].label} level` : "No bugs caught"}</span>
         </p>
-        <p className="text-xs text-ink-muted">
-          Provisional until midnight ET
-          {streak > 0 && ` · Streak: ${streak} day${streak === 1 ? "" : "s"}`}
-        </p>
+        {streak > 0 && (
+          <p className="text-xs text-ink-muted">
+            Streak: {streak} day{streak === 1 ? "" : "s"}
+          </p>
+        )}
       </header>
 
       <ol className="flex flex-col gap-2">
