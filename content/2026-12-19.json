@@ -252,7 +252,7 @@
         { "canonical": "Tails", "seed_tier": "senior" },
         { "canonical": "Windows Mobile", "seed_tier": "senior" },
         { "canonical": "NetBSD", "seed_tier": "senior" },
-        { "canonical": "TempleOS", "seed_tier": "senior" },
+        { "canonical": "TempleOS", "seed_tier": "too_clever" },
         { "canonical": "Firefox OS", "seed_tier": "senior" },
         { "canonical": "LineageOS", "seed_tier": "senior" },
         { "canonical": "Zorin OS", "seed_tier": "senior" },
