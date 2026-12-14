@@ -1,17 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Silkscreen } from "next/font/google";
+import { Silkscreen } from "next/font/google";
 import "./globals.css";
 
-// Pixel font: prompts, labels, numbers, buttons.
+// One pixel font for the whole game: text, inputs, numbers and buttons.
 const silkscreen = Silkscreen({
   variable: "--font-silkscreen",
   weight: ["400", "700"],
-  subsets: ["latin"],
-});
-
-// Body text and inputs.
-const inter = Inter({
-  variable: "--font-inter",
   subsets: ["latin"],
 });
 
@@ -30,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${silkscreen.variable} ${inter.variable} h-full antialiased`}
+      className={`${silkscreen.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

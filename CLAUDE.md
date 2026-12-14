@@ -78,7 +78,7 @@ Row Level Security: the public (anon) role can read only today's `prompts` (id, 
 ## UI and art direction
 
 - **Pixel art, Krillion-like feel, original art.** Dark navy night sky, pixel trees, moon, stars, blinking fireflies.
-- **Fonts:** Silkscreen (Google Fonts) for all prompts, labels, numbers and buttons; Inter for body text and inputs.
+- **Font:** Silkscreen (Google Fonts) for everything, inputs included; one font keeps the game consistent (Inter was dropped).
 - **Colors:** background `#070B16` / `#0A1230`; panels `#0F1730` with `#23305A` borders; text `#E8ECF8`, muted `#9AA6C8`; accent `#5EEAD4` (buttons use dark text `#062A26`); timer/error `#FF7A59`.
 - **No character sprite.** Progress is shown Krillion-style:
   1. Home shows the treetop and sky with the title and a "Drop to the roots" button; clicking pans the scene down to the ground.

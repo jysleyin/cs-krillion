@@ -28,7 +28,8 @@
 
 /* Fonts come from next/font CSS variables set on <html>, so use `inline`. */
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* One font everywhere: `font-sans` (Tailwind's default) is the pixel font too. */
+  --font-sans: var(--font-silkscreen), ui-monospace, monospace;
   --font-pixel: var(--font-silkscreen), ui-monospace, monospace;
 }
 
@@ -38,11 +39,12 @@
   }
 
   body {
-    @apply bg-sky-deep text-ink font-sans;
+    @apply bg-sky-deep text-ink font-pixel;
   }
 
-  /* Prompts, labels, numbers and buttons use the pixel font. */
-  button {
+  /* Inputs and buttons don't inherit the font in every browser. */
+  button,
+  input {
     @apply font-pixel;
   }
 }
