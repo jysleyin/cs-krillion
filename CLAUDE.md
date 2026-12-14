@@ -66,7 +66,7 @@ Row Level Security: the public (anon) role can read only today's `prompts` (id, 
 
 ## API routes
 
-- `GET /api/today` → today's 7 prompts (no answers)
+- `GET /api/today` → `{ date, prompts: [{ id, position, text, category }] }` (no answers); uses the public key so RLS applies, never cached (`no-store`)
 - `POST /api/guess` `{ promptId, text, deviceId }` → `{ accepted, answerId?, canonical?, tier?, points? }`; rate-limit per device and per IP; each device is counted at most once per prompt (SHA-256-hashed receipts in `guess_receipts`, purged after the day)
 - `GET /api/final?date=YYYY-MM-DD` → final tiers for that day's answers (client recomputes the final score)
 - `POST /api/finalize` (cron, secret-protected) → recompute final tiers for yesterday
