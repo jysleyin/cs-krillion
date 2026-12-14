@@ -49,7 +49,7 @@ export interface TierInfo {
   bug: string;
   /** "an ant", "a bee" */
   bugWithArticle: string;
-  /** Plain-text stand-in until pixel sprites land. */
+  /** Used in share text (the game draws pixel sprites). */
   emoji: string;
   /** Where on the tree: "at the roots", "in the lower canopy". */
   place: string;

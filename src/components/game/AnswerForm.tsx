@@ -38,7 +38,7 @@ export function AnswerForm({
 
   return (
     <form
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-2 border-2 border-panel-border bg-panel/90 p-3"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit();
