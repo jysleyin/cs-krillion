@@ -372,7 +372,7 @@ describe("Game with motion (camera pans)", () => {
 });
 
 describe("Scene", () => {
-  it("draws caught bugs and '?' outlines for the rest", async () => {
+  it("draws caught bugs only", async () => {
     saveDay({
       results: {
         "11": { kind: "accepted", answerId: 1, canonical: "JavaScript", tier: "junior", points: 60 },
@@ -387,8 +387,8 @@ describe("Scene", () => {
     const world = screen.getByTestId("scene-world");
     expect(world.closest("[aria-hidden='true']")).toBeTruthy(); // decorative
     expect(world.querySelector("svg")?.getAttribute("shape-rendering")).toBe("crispEdges");
-    // 6 tier spots: 1 bug drawn, 5 faint outlines.
-    expect(world.querySelectorAll("g[opacity='0.35']")).toHaveLength(5);
+    // 6 tier spots: only the 1 caught bug is drawn; uncaught tiers leave nothing.
+    expect(world.querySelectorAll("g[transform^='translate(']")).toHaveLength(1);
     expect(container.querySelectorAll(".firefly").length).toBeGreaterThan(5);
 
     // Results list uses sprites, labelled by the text beside them.

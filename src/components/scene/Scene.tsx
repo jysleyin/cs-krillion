@@ -2,14 +2,14 @@
 
 import { useMemo, type CSSProperties } from "react";
 import { SPARKS } from "@/lib/art/burst";
-import { BUG_SPRITES, GOLDEN_BUTTERFLY, QUESTION_MARK } from "@/lib/art/sprites";
+import { BUG_SPRITES, GOLDEN_BUTTERFLY } from "@/lib/art/sprites";
 import { TIERS, type Tier } from "@/lib/game/tiers";
 import { PAN_STEPS, useViewport } from "@/lib/scene/hooks";
 import { buildScene, bugPosition, cameraOffset, worldLayout, type CameraTarget } from "@/lib/scene/world";
 
 interface SceneProps {
   camera: CameraTarget;
-  /** Tiers caught today: drawn as bugs; the rest are faint "?" outlines. */
+  /** Tiers caught today, drawn as bugs; uncaught tiers aren't drawn. */
   caught: ReadonlySet<Tier>;
   /** Pan duration in ms (0 = jump, e.g. with reduced motion). */
   panMs: number;
@@ -101,8 +101,9 @@ export function Scene({ camera, caught, panMs, burstKey = null }: SceneProps) {
             <rect key={i} x={r.x} y={r.y} width={r.w} height={r.h} fill={r.fill} />
           ))}
           {TIERS.map((tier) => {
+            if (!caught.has(tier)) return null; // uncaught tiers aren't drawn
             const pos = bugPosition(tier, art.centerX);
-            return caught.has(tier) ? (
+            return (
               <g key={tier} transform={`translate(${pos.x} ${pos.y})`}>
                 {tier === "edge_case" && burstKey != null ? (
                   <ButterflyBurst key={burstKey} />
@@ -111,16 +112,6 @@ export function Scene({ camera, caught, panMs, burstKey = null }: SceneProps) {
                     <rect key={`${c.x},${c.y}`} x={c.x} y={c.y} width={1} height={1} fill={c.fill} />
                   ))
                 )}
-              </g>
-            ) : (
-              <g key={tier} transform={`translate(${pos.x} ${pos.y})`} opacity={0.35}>
-                <rect x={0} y={0} width={8} height={1} fill="#9AA6C8" />
-                <rect x={0} y={7} width={8} height={1} fill="#9AA6C8" />
-                <rect x={0} y={1} width={1} height={6} fill="#9AA6C8" />
-                <rect x={7} y={1} width={1} height={6} fill="#9AA6C8" />
-                {QUESTION_MARK.cells.map((c) => (
-                  <rect key={`${c.x},${c.y}`} x={c.x + 2} y={c.y + 1} width={1} height={1} fill={c.fill} />
-                ))}
               </g>
             );
           })}
