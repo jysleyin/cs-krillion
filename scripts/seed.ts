@@ -12,7 +12,7 @@ import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { assessPrompt, checkDays, type DifficultyReport } from "@/lib/content/difficulty";
 import { DryRunSeedStore, importContent, type ImportReport } from "@/lib/content/import";
-import { parseContent } from "@/lib/content/parse";
+import { incompleteDays, parseContent } from "@/lib/content/parse";
 import { supabaseSeedStore } from "@/lib/content/supabase-seed-store";
 import { gameDate } from "@/lib/game/dates";
 
@@ -81,6 +81,14 @@ async function main() {
       for (const e of parsed.errors) console.log(`  ✗ ${e}`);
       console.log("  Skipped this file. Fix the errors above and run again.\n");
       errors += parsed.errors.length;
+      continue;
+    }
+
+    const incomplete = incompleteDays(parsed.prompts);
+    if (incomplete.length > 0) {
+      for (const e of incomplete) console.log(`  ✗ ${e}`);
+      console.log("  Skipped this file. Finish the day and run again.\n");
+      errors += incomplete.length;
       continue;
     }
 

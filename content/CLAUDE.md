@@ -4,7 +4,7 @@ Answer lists are built offline (Claude chat, Wikidata, Wikipedia lists, GitHub L
 
 ## Files
 
-- One file per day, named `YYYY-MM-DD.json`, holding up to 7 prompts for that date (a test enforces the date match). Files starting with `_` and `schema.json` are never imported.
+- One file per day, named `YYYY-MM-DD.json`, holding the 7 prompts for that date (a test enforces the date match). Every day is a full game of exactly 7: a file can be drafted a few prompts at a time, but `npm run seed` skips it until each of its days has all 7. Files starting with `_` and `schema.json` are never imported.
 - Top level: `{ "$schema": "./schema.json", "prompts": [ ... ] }`.
 - Prompt: `date`, `position` (1–7), `text`, `category`, optional `pool`, `answers` (required for a new question; may be left out when a question returns).
 - Answer: `canonical` (shown to players), optional `aliases`, `seed_tier`: `student` (~30% of players give it) · `intern` (~10%) · `junior` (~3%) · `senior` (~0.5%) · `edge_case` (~0.05%). Never `too_clever`; that comes from play data.
