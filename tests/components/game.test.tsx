@@ -25,6 +25,14 @@ let guesses: { promptId: number; text: string; deviceId: string }[];
 let guessStatus: number;
 let finalBody: unknown; // what GET /api/final returns (undefined → 404)
 let finalRequests: string[];
+let canvasFills: number; // fillRect calls on the scene's pre-rendered canvases
+
+// jsdom has no canvas: a stub context that counts what the scene draws.
+function fakeCanvas() {
+  canvasFills = 0;
+  const ctx = { clearRect() {}, fillRect: () => void canvasFills++, fillStyle: "" };
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as never);
+}
 
 function fakeServer(today: unknown = { date: TODAY, prompts: PROMPTS }, todayStatus = 200) {
   vi.stubGlobal(
@@ -73,11 +81,13 @@ beforeEach(() => {
   guessStatus = 200;
   finalBody = undefined;
   finalRequests = [];
+  fakeCanvas();
 });
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("Game", () => {
@@ -387,6 +397,9 @@ describe("Scene", () => {
     const world = screen.getByTestId("scene-world");
     expect(world.closest("[aria-hidden='true']")).toBeTruthy(); // decorative
     expect(world.querySelector("svg")?.getAttribute("shape-rendering")).toBe("crispEdges");
+    // Sky and forest are pre-rendered into two small canvases, not SVG rects.
+    expect(world.querySelectorAll("canvas")).toHaveLength(2);
+    expect(canvasFills).toBeGreaterThan(100);
     // 6 tier spots: only the 1 caught bug is drawn; uncaught tiers leave nothing.
     expect(world.querySelectorAll("g[transform^='translate(']")).toHaveLength(1);
     expect(container.querySelectorAll(".firefly").length).toBeGreaterThan(5);
