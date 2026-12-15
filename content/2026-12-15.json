@@ -349,6 +349,7 @@
         { "canonical": "Siri", "seed_tier": "intern" },
 
         { "canonical": "Mac mini", "seed_tier": "junior" },
+        { "canonical": "Dongle", "seed_tier": "junior" },
         { "canonical": "Mac Pro", "seed_tier": "junior" },
         { "canonical": "Safari", "seed_tier": "junior" },
         { "canonical": "FaceTime", "seed_tier": "junior" },
