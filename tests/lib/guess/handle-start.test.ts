@@ -13,7 +13,7 @@ class FakeStore implements StartStore {
   days = new Map<string, DayPrompt[]>();
   /** `${promptId}:${deviceHash}` → seconds since start (advance with `tick`) */
   starts = new Map<string, number>();
-  answered = new Set<string>();
+  answers = new Map<string, number>(); // `${promptId}:${deviceHash}` → locked answer
   rateCounts = new Map<string, number>();
   calls: string[] = [];
 
@@ -30,7 +30,7 @@ class FakeStore implements StartStore {
     return (this.days.get(playDate) ?? []).map((p) => ({
       promptId: p.id,
       elapsedSeconds: this.starts.get(`${p.id}:${deviceHash}`) ?? null,
-      answered: this.answered.has(`${p.id}:${deviceHash}`),
+      answerId: this.answers.get(`${p.id}:${deviceHash}`) ?? null,
     }));
   }
   async startPrompt(promptId: number, deviceHash: string) {
@@ -97,13 +97,13 @@ describe("handleStart", () => {
 
   it("can't skip ahead past a prompt that was never started", async () => {
     await start(1);
-    store.answered.add(`1:${deviceHash}`);
+    store.answers.set(`1:${deviceHash}`, 100);
     expect((await start(3)).status).toBe(409);
   });
 
   it("opens the next prompt once the earlier one is answered", async () => {
     await start(1);
-    store.answered.add(`1:${deviceHash}`);
+    store.answers.set(`1:${deviceHash}`, 100);
     expect((await start(2)).body).toMatchObject({ promptId: 2, text: "Name a database" });
   });
 
@@ -123,7 +123,7 @@ describe("handleStart", () => {
 
   it("keeps each device's progress separate", async () => {
     await start(1);
-    store.answered.add(`1:${deviceHash}`);
+    store.answers.set(`1:${deviceHash}`, 100);
     expect((await start(2, OTHER_DEVICE)).status).toBe(409);
   });
 

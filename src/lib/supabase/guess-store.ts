@@ -24,10 +24,11 @@ function sharedMethods(db: SupabaseClient) {
         p_play_date: playDate,
       });
       if (error) throw new Error(`device_prompt_state: ${error.message}`);
-      return ((data ?? []) as { prompt_id: number; elapsed_seconds: number | null; answered: boolean }[]).map((r) => ({
+      type Row = { prompt_id: number; elapsed_seconds: number | null; answer_id: number | null };
+      return ((data ?? []) as Row[]).map((r) => ({
         promptId: Number(r.prompt_id),
         elapsedSeconds: r.elapsed_seconds === null ? null : Number(r.elapsed_seconds),
-        answered: r.answered === true,
+        answerId: r.answer_id === null ? null : Number(r.answer_id),
       }));
     },
   };
@@ -108,7 +109,12 @@ export function supabaseGuessStore(db: SupabaseClient): GuessStore {
       if (error) throw new Error(`record_accepted_answer: ${error.message}`);
       const row = Array.isArray(data) ? data[0] : data;
       if (!row) throw new Error("record_accepted_answer returned no row");
-      return { counted: row.counted, priorCount: row.prior_count, priorTotal: row.prior_total };
+      return {
+        counted: row.counted,
+        answerId: Number(row.answer_id),
+        priorCount: row.prior_count,
+        priorTotal: row.prior_total,
+      };
     },
 
     async recordRejected(promptId, rawText) {

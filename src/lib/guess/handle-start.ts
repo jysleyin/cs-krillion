@@ -60,7 +60,7 @@ export function validateStart(body: unknown): { promptId: number; deviceId: stri
 
 /** A prompt is done once it's answered or its time has run out. */
 const isDone = (s: PromptState | undefined) =>
-  !!s && (s.answered || (s.elapsedSeconds !== null && s.elapsedSeconds >= PROMPT_SECONDS));
+  !!s && (s.answerId !== null || (s.elapsedSeconds !== null && s.elapsedSeconds >= PROMPT_SECONDS));
 
 export async function handleStart(body: unknown, ctx: StartContext): Promise<StartResult> {
   const input = validateStart(body);

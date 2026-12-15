@@ -66,7 +66,7 @@ beforeEach(async () => {
   `);
 });
 
-type Accepted = { counted: boolean; prior_count: number; prior_total: number };
+type Accepted = { counted: boolean; answer_id: number; prior_count: number; prior_total: number };
 const accept = (prompt: number, answer: number, hash: string) =>
   as<Accepted>("service_role", "select * from public.record_accepted_answer($1, $2, $3)", [
     prompt,
@@ -76,7 +76,7 @@ const accept = (prompt: number, answer: number, hash: string) =>
 
 describe("record_accepted_answer", () => {
   it("counts the first guess and returns zero prior counts", async () => {
-    expect(await accept(2, 1, HASH_A)).toEqual({ counted: true, prior_count: 0, prior_total: 0 });
+    expect(await accept(2, 1, HASH_A)).toEqual({ counted: true, answer_id: 1, prior_count: 0, prior_total: 0 });
     const r = await db.query<{ count: number }>("select count from public.answer_counts");
     expect(r.rows).toEqual([{ count: 1 }]);
   });
@@ -84,7 +84,7 @@ describe("record_accepted_answer", () => {
   it("returns prior counts from other players", async () => {
     await accept(2, 1, HASH_A);
     await accept(2, 1, HASH_B);
-    expect(await accept(2, 2, HASH_C)).toEqual({ counted: true, prior_count: 0, prior_total: 2 });
+    expect(await accept(2, 2, HASH_C)).toEqual({ counted: true, answer_id: 2, prior_count: 0, prior_total: 2 });
     expect(await accept(2, 1, "d".repeat(64))).toMatchObject({ prior_count: 2, prior_total: 3 });
   });
 
@@ -92,17 +92,24 @@ describe("record_accepted_answer", () => {
     await accept(2, 1, HASH_B);
     await accept(2, 1, HASH_A);
     // Replaying the same answer: not counted, prior excludes its own count.
-    expect(await accept(2, 1, HASH_A)).toEqual({ counted: false, prior_count: 1, prior_total: 1 });
-    // A different answer from the same device: not counted either.
-    expect(await accept(2, 2, HASH_A)).toEqual({ counted: false, prior_count: 0, prior_total: 1 });
+    expect(await accept(2, 1, HASH_A)).toEqual({ counted: false, answer_id: 1, prior_count: 1, prior_total: 1 });
     const total = await db.query<{ n: number }>("select sum(count)::int as n from public.answer_counts");
     expect(total.rows[0].n).toBe(2);
+  });
+
+  it("locks the first answer: a later, different one returns and scores the first", async () => {
+    await accept(2, 1, HASH_B);
+    await accept(2, 1, HASH_A);
+    // Haskell (a2) from the same device: not counted, not scored; JavaScript stands.
+    expect(await accept(2, 2, HASH_A)).toEqual({ counted: false, answer_id: 1, prior_count: 1, prior_total: 1 });
+    const counts = await db.query("select answer_id, count from public.answer_counts");
+    expect(counts.rows).toEqual([{ answer_id: 1, count: 2 }]);
   });
 
   it("includes earlier days of the same question (returning prompts keep counts)", async () => {
     await accept(1, 1, HASH_A); // played 200 days ago
     await accept(1, 1, HASH_B);
-    expect(await accept(2, 1, HASH_A)).toEqual({ counted: true, prior_count: 2, prior_total: 2 });
+    expect(await accept(2, 1, HASH_A)).toEqual({ counted: true, answer_id: 1, prior_count: 2, prior_total: 2 });
   });
 
   it("does not mix in counts from other questions", async () => {
@@ -170,7 +177,7 @@ const startPrompt = (prompt: number, hash: string) =>
   as<{ elapsed: number }>("service_role", "select public.start_prompt($1, $2) as elapsed", [prompt, hash]).then(
     (r) => Number(r.rows[0].elapsed),
   );
-type State = { prompt_id: number; elapsed_seconds: number | null; answered: boolean };
+type State = { prompt_id: number; elapsed_seconds: number | null; answer_id: number | null };
 const deviceDay = (hash: string) =>
   as<State>(
     "service_role",
@@ -203,14 +210,16 @@ describe("start_prompt", () => {
 });
 
 describe("device_prompt_state", () => {
-  it("lists the day's prompts with this device's starts and answers", async () => {
+  it("lists the day's prompts with this device's starts and locked answers", async () => {
     await startPrompt(2, HASH_A);
     await accept(2, 1, HASH_A);
+    await accept(2, 2, HASH_A); // a later answer doesn't replace the first
     await startPrompt(3, HASH_B); // another device
+    await accept(3, 3, HASH_B);
     const day = await deviceDay(HASH_A);
-    expect(day.map((s) => [s.prompt_id, s.elapsed_seconds === null, s.answered])).toEqual([
-      [2, false, true],
-      [3, true, false],
+    expect(day.map((s) => [s.prompt_id, s.elapsed_seconds === null, s.answer_id])).toEqual([
+      [2, false, 1],
+      [3, true, null],
     ]);
     expect(day[0].elapsed_seconds).toBeLessThan(1);
   });

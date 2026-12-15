@@ -37,7 +37,7 @@ class FakeStore implements GuessStore {
       .map((p) => ({
         promptId: p.id,
         elapsedSeconds: this.elapsed.get(`${p.id}:${deviceHash}`) ?? this.defaultElapsed,
-        answered: this.receipts.has(`${p.id}:${deviceHash}`),
+        answerId: this.receipts.get(`${p.id}:${deviceHash}`) ?? null,
       }));
   }
 
@@ -56,14 +56,16 @@ class FakeStore implements GuessStore {
     );
   }
   async recordAccepted(promptId: number, answerId: number, deviceHash: string) {
+    this.calls.push(`accept:${answerId}`);
     const rkey = `${promptId}:${deviceHash}`;
-    const previous = this.receipts.get(rkey);
-    const counted = previous === undefined;
+    const counted = !this.receipts.has(rkey);
     if (counted) {
       this.receipts.set(rkey, answerId);
       const ckey = `${promptId}:${answerId}`;
       this.counts.set(ckey, (this.counts.get(ckey) ?? 0) + 1);
     }
+    // The answer that stands is the one on the receipt (the device's first).
+    const locked = this.receipts.get(rkey)!;
     const questionId = this.prompts.get(promptId)!.questionId;
     let count = 0;
     let total = 0;
@@ -71,11 +73,9 @@ class FakeStore implements GuessStore {
       const [pid, aid] = key.split(":").map(Number);
       if (this.prompts.get(pid)?.questionId !== questionId) continue;
       total += n;
-      if (aid === answerId) count += n;
+      if (aid === locked) count += n;
     }
-    total -= 1;
-    if (counted || previous === answerId) count -= 1;
-    return { counted, priorCount: Math.max(count, 0), priorTotal: Math.max(total, 0) };
+    return { counted, answerId: locked, priorCount: Math.max(count - 1, 0), priorTotal: Math.max(total - 1, 0) };
   }
   async recordRejected(promptId: number, raw: string) {
     const key = `${promptId}:${raw}`;
@@ -205,6 +205,41 @@ describe("handleGuess", () => {
     expect(store.counts.get("1:100")).toBe(1);
   });
 
+  describe("locking the first accepted answer", () => {
+    const JS_RESULT = { accepted: true, answerId: 100, canonical: "JavaScript", tier: "student", points: 10 };
+
+    it("returns the first answer for a later, different answer, without rating it", async () => {
+      await guess("JavaScript");
+      expect((await guess("Brainfuck")).body).toEqual(JS_RESULT); // not edge_case
+      expect(store.counts.get("1:102")).toBeUndefined();
+    });
+
+    it("doesn't check a locked device's new text at all (no testing answers)", async () => {
+      await guess("JavaScript");
+      store.calls = [];
+      // Wrong, partial and right answers all get the same reply.
+      for (const text of ["Cobol", "Brain", "Haskell"]) {
+        expect((await guess(text)).body).toEqual(JS_RESULT);
+      }
+      expect(store.rejected.size).toBe(0); // not logged as rejected
+      expect(store.calls.filter((c) => c.startsWith("accept:"))).toEqual(["accept:100", "accept:100", "accept:100"]);
+    });
+
+    it("keeps the lock per prompt and per device", async () => {
+      await guess("JavaScript");
+      expect((await guess("yt", 3)).body).toMatchObject({ answerId: 200 }); // another prompt
+      expect((await guess("BF", 1, OTHER_DEVICE)).body).toMatchObject({ answerId: 102, tier: "edge_case" });
+    });
+
+    it("scores the stored answer when another request won a race", async () => {
+      await guess("JavaScript");
+      // This request read the device's state before the first was recorded.
+      const real = store.getDeviceDay.bind(store);
+      store.getDeviceDay = async (h, d) => (await real(h, d)).map((s) => ({ ...s, answerId: null }));
+      expect((await guess("BF")).body).toEqual(JS_RESULT);
+    });
+  });
+
   it("scores against prior counts from other players", async () => {
     // 60 other devices answer JavaScript first.
     for (let i = 0; i < 60; i++) {
@@ -283,7 +318,7 @@ describe("handleGuess", () => {
     it("skips the IP limit when the IP is unknown", async () => {
       ctx.ip = null;
       await guess("JavaScript");
-      expect(store.calls).toEqual(["rate:device"]);
+      expect(store.calls.filter((c) => c.startsWith("rate:"))).toEqual(["rate:device"]);
     });
 
     it("stores hashes, never the raw device ID or IP", async () => {

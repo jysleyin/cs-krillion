@@ -26,6 +26,9 @@ export interface PromptInfo {
 export interface AcceptedRecord {
   /** False when this device was already counted for this prompt. */
   counted: boolean;
+  /** The answer that stands: the device's first accepted answer for the prompt. */
+  answerId: number;
+  /** History for that answer, without this device's own count. */
   priorCount: number;
   priorTotal: number;
 }
@@ -35,8 +38,8 @@ export interface PromptState {
   promptId: number;
   /** Seconds since this device started the prompt (database clock); null if not started. */
   elapsedSeconds: number | null;
-  /** The device has an accepted answer for it. */
-  answered: boolean;
+  /** The device's locked (first accepted) answer; null if none yet. */
+  answerId: number | null;
 }
 
 export interface RateLimitStore {
@@ -151,11 +154,19 @@ export async function handleGuess(body: unknown, ctx: GuessContext): Promise<Gue
   // The timer lives on the server: a guess counts only while this device's
   // clock for the prompt is running, plus a little grace for latency.
   const day = await store.getDeviceDay(deviceHash, prompt.playDate);
-  const elapsed = day.find((s) => s.promptId === prompt.id)?.elapsedSeconds ?? null;
+  const state = day.find((s) => s.promptId === prompt.id);
+  const elapsed = state?.elapsedSeconds ?? null;
   if (elapsed === null) return error(409, "Start this prompt first.");
   if (elapsed > PROMPT_SECONDS + GUESS_GRACE_SECONDS) return error(409, "Time's up for this prompt.");
 
   const answers = await store.getAnswers(prompt.questionId, prompt.poolId);
+
+  // One answer per device per prompt: once one is accepted, every later guess
+  // gets that same answer back. The new text isn't checked at all, so
+  // "accepted" vs "rejected" can't be used to test other answers either.
+  const locked = state?.answerId != null ? answers.find((a) => a.id === state.answerId) : undefined;
+  if (locked) return accepted(answers, await store.recordAccepted(prompt.id, locked.id, deviceHash));
+
   const match = matchAnswer(guess.text, answers);
 
   if (!match) {
@@ -168,22 +179,19 @@ export async function handleGuess(body: unknown, ctx: GuessContext): Promise<Gue
     };
   }
 
-  const record = await store.recordAccepted(prompt.id, match.answer.id, deviceHash);
-  const score = scoreAnswer({
-    seedTier: match.answer.seedTier,
-    count: record.priorCount,
-    total: record.priorTotal,
-  });
+  // If another request from this device was accepted first (a race), the
+  // record names that answer, and that's the one scored and returned.
+  return accepted(answers, await store.recordAccepted(prompt.id, match.answer.id, deviceHash));
+}
 
+/** The response for the answer that stands, scored against everyone else's history. */
+function accepted(answers: AnswerEntry[], record: AcceptedRecord): GuessResult {
+  const answer = answers.find((a) => a.id === record.answerId);
+  if (!answer) throw new Error(`answer ${record.answerId} is not in this prompt's list`);
+  const score = scoreAnswer({ seedTier: answer.seedTier, count: record.priorCount, total: record.priorTotal });
   return {
     status: 200,
-    body: {
-      accepted: true,
-      answerId: match.answer.id,
-      canonical: match.answer.canonical,
-      tier: score.tier,
-      points: score.points,
-    },
+    body: { accepted: true, answerId: answer.id, canonical: answer.canonical, tier: score.tier, points: score.points },
   };
 }
 
