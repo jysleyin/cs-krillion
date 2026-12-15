@@ -1,5 +1,6 @@
 // The pixel-art world: a night forest with one tall tree. Everything is in
-// "art pixels" and drawn as SVG rects; the Scene component scales the world
+// "art pixels". The Scene pre-renders the static rects (sky, forest) into small
+// canvases, keeps stars, bugs and fireflies as SVG, and scales the world
 // by a whole number (so edges stay crisp) and pans a camera over it.
 //
 // Vertical layout (art px, y grows downward):
@@ -28,6 +29,19 @@ export function yForMeters(meters: number): number {
 export interface Viewport {
   width: number;
   height: number;
+}
+
+/**
+ * The viewport the scene should lay out for. A phone keyboard opening only
+ * makes the viewport shorter (same width); rebuilding the scene for that
+ * re-zooms and redraws the whole forest while the player types. So when a
+ * keyboard is likely, a same-width, shorter viewport keeps the previous one
+ * (the keyboard just covers the bottom of the scene). Any width change, or
+ * the viewport growing, lays out again.
+ */
+export function sceneViewport(prev: Viewport | null, next: Viewport, keyboardLikely: boolean): Viewport {
+  if (prev && keyboardLikely && next.width === prev.width && next.height <= prev.height) return prev;
+  return next;
 }
 
 export interface WorldLayout {

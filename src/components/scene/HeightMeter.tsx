@@ -16,9 +16,15 @@ interface HeightMeterProps {
 export function HeightMeter({ meters, durationMs, className = "" }: HeightMeterProps) {
   const [counted, setCounted] = useState(meters);
   const last = useRef(meters);
+  // While jumping, keep the count in step so the next climb starts from here.
+  if (durationMs <= 0 && counted !== meters) setCounted(meters);
 
   useEffect(() => {
-    if (durationMs <= 0) return;
+    if (durationMs <= 0) {
+      // Jumped (no animation): the next climb counts up from here.
+      last.current = meters;
+      return;
+    }
     const from = last.current;
     if (from === meters) return;
     let step = 0;

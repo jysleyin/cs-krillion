@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { HeightMeter } from "@/components/scene/HeightMeter";
+import { playSound } from "@/lib/audio/sfx";
 import { Scene } from "@/components/scene/Scene";
 import { TierLadder } from "@/components/scene/TierLadder";
 import { previousDate } from "@/lib/game/dates";
@@ -19,13 +20,14 @@ import {
   type FinalScore,
 } from "@/lib/play/progress";
 import { cameraFor, caughtTiers, currentTier } from "@/lib/scene/climb";
-import { PAN_MS, useReducedMotion } from "@/lib/scene/hooks";
+import { PAN_MS, useIsPhone, useReducedMotion } from "@/lib/scene/hooks";
 import { metersFor } from "@/lib/scene/world";
 import { AnswerForm } from "./AnswerForm";
 import { Intro } from "./Intro";
 import { PromptCard } from "./PromptCard";
 import { Results } from "./Results";
 import { RevealCard } from "./RevealCard";
+import { SoundToggle } from "./SoundToggle";
 import { YesterdayScore } from "./YesterdayScore";
 
 export type Yesterday = { progress: DayProgress; provisional: number; final: FinalScore | null };
@@ -42,6 +44,9 @@ export function Game() {
   // Camera pans (skipped with reduced motion). Timers start only after a pan,
   // so panning never eats into the 25 seconds.
   const panMs = useReducedMotion() ? 0 : PAN_MS;
+  // Phones skip the pan back down between prompts (it lags and glitches there):
+  // the tree snaps back to the roots instead.
+  const isPhone = useIsPhone();
   const [dropping, setDropping] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [revealedId, setRevealedId] = useState<number | null>(null);
@@ -124,9 +129,11 @@ export function Game() {
     dispatch({ type: "submit" });
     const outcome = await postGuess({ promptId: state.promptId, text: guess, deviceId: deviceId.current });
     if (outcome.kind === "accepted") {
+      playSound("climb");
       dispatch({ type: "accepted", result: outcome.result });
       setText("");
     } else if (outcome.kind === "rejected") {
+      playSound("wrong");
       dispatch({ type: "rejected", suggestion: outcome.suggestion });
       // Krillion-style: put the suggestion in the box; Enter submits it.
       setText(outcome.suggestion ?? "");
@@ -139,7 +146,10 @@ export function Game() {
   useEffect(() => {
     if (state.phase !== "playing" || !state.expired || state.pending) return;
     if (text.trim()) void submit();
-    else dispatch({ type: "missed" });
+    else {
+      playSound("timeUp");
+      dispatch({ type: "missed" });
+    }
   }, [state.phase, state.expired, state.pending, text, submit]);
 
   const tier = currentTier(state);
@@ -155,10 +165,29 @@ export function Game() {
   // Caught the butterfly: it bursts once the camera reaches the treetop.
   const burstKey = climbed && tier === "edge_case" && showReveal ? state.promptId : null;
 
+  // Sounds: the catch jingle when the reveal card pops in (once per prompt),
+  // ticks for the last 5 seconds, and a jingle on reaching the results.
+  const jingled = useRef<number | null>(null);
+  useEffect(() => {
+    if (state.phase !== "reveal" || !showReveal || !tier || jingled.current === state.promptId) return;
+    jingled.current = state.promptId;
+    playSound(`catch_${tier}`);
+  }, [state.phase, showReveal, tier, state.promptId]);
+  const secs = Math.ceil(remaining);
+  useEffect(() => {
+    if (state.phase === "playing" && secs > 0 && secs <= 5) playSound("tick");
+  }, [state.phase, secs]);
+  const lastPhase = useRef(state.phase);
+  useEffect(() => {
+    if (state.phase === "results" && lastPhase.current === "reveal") playSound("results");
+    lastPhase.current = state.phase;
+  }, [state.phase]);
+
   // The prompt is requested only once the pan is over: the server starts its
   // timer when it reveals the text.
   const start = () => {
     if (dropping) return;
+    playSound("drop");
     setDropping(true);
     const go = () => void reveal("start").finally(() => setDropping(false));
     if (panMs === 0) return go();
@@ -169,19 +198,23 @@ export function Game() {
     if (leaving) return;
     const isLast = !nextUnanswered(state.prompts, state.progress);
     if (isLast) return dispatch({ type: "next", now: Date.now() });
+    playSound("next");
     setLeaving(true);
     const go = () => {
       setText("");
       void reveal("next").finally(() => setLeaving(false));
     };
-    // Back down to the roots before the next timer starts.
-    if (panMs === 0 || !climbed) return go();
+    // Back down to the roots before the next timer starts (phones snap instead).
+    if (panMs === 0 || isPhone || !climbed) return go();
     later(panMs, go);
   };
 
   const caught = useMemo(() => caughtTiers(state.progress), [state.progress]);
   const camera = cameraFor(state, { dropping, leaving });
   const meters = metersFor(camera);
+  // On phones the reset to the roots jumps: while leaving (the next prompt is
+  // being fetched) and while playing, when the camera only moves for that reset.
+  const moveMs = isPhone && (leaving || state.phase === "playing") ? 0 : panMs;
   const inGame = state.phase === "playing" || state.phase === "reveal" || state.phase === "results";
   const onResults = state.phase === "results";
 
@@ -191,12 +224,12 @@ export function Game() {
 
   return (
     <>
-      <Scene camera={camera} caught={caught} panMs={panMs} burstKey={burstKey} />
+      <Scene camera={camera} caught={caught} panMs={moveMs} burstKey={burstKey} />
 
       <main
         className={`relative mx-auto flex h-dvh w-full flex-col gap-4 p-4 ${
           onResults
-            ? "max-w-[600px] overflow-y-auto lg:pt-6" // one centered column, phone and desktop
+            ? "max-w-[600px] overflow-y-auto pt-14 lg:pt-6" // one centered column, phone and desktop
             : `max-w-md ${inGame ? "pr-12 lg:mx-6 lg:h-auto lg:max-h-dvh lg:pt-6 lg:pr-4" : ""}`
         }`}
       >
@@ -261,7 +294,7 @@ export function Game() {
           {!onResults && (
             <HeightMeter
               meters={meters}
-              durationMs={panMs}
+              durationMs={moveMs}
               className="fixed top-1/2 right-2 h-[40dvh] -translate-y-1/2 lg:hidden"
             />
           )}
@@ -271,7 +304,7 @@ export function Game() {
             // On results it waits for xl: between 1024 and 1280 it would overlap the centered column.
             className={`fixed top-6 right-6 hidden w-72 gap-3 border-2 border-panel-border bg-panel/90 p-3 ${onResults ? "xl:flex" : "lg:flex"}`}
           >
-            <HeightMeter meters={meters} durationMs={panMs} />
+            <HeightMeter meters={meters} durationMs={moveMs} />
             <div className="flex flex-1 flex-col gap-2">
               <p className="flex justify-between text-xs text-ink-muted">
                 <span>Today</span>
@@ -282,6 +315,9 @@ export function Game() {
           </aside>
         </>
       )}
+
+      {/* Phone: top-right, above the height meter. Desktop: bottom-right, below the climb panel. */}
+      <SoundToggle className="fixed top-2 right-2 lg:top-auto lg:right-6 lg:bottom-6" />
     </>
   );
 }
