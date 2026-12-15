@@ -87,7 +87,8 @@ Row Level Security: the public (anon) role can read nothing, not even today's `p
   3. Only caught bugs are drawn: uncaught tiers show nothing on the tree or in the tier ladder (a missed prompt still shows a "?" on its result row).
   4. Timers start only after a pan finishes (drop, and back down between prompts), so pans never eat the 25 seconds. On phones (below `lg`) the scene snaps back to the roots between prompts instead of panning (the pan lagged there). With `prefers-reduced-motion`, pans and blinking are skipped.
 - **Scene** (`src/lib/scene/world.ts`): one tall pixel pine (tip = 50 m, lowest bough = Junior's "branch"), drawn in art pixels and scaled by a whole number so edges stay crisp; sky and forest are pre-rendered once into small canvases (`image-rendering: pixelated`), only animated or caught things (stars, fireflies, bugs) are SVG, and the scene is memoized so timer ticks don't re-render it; world ≈ 3.5 screens tall. Generated from a fixed seed, so it looks the same every visit. Wide screens add a background forest.
-- **Phone layout (390 wide):** prompt card on top, height meter on the right edge, answer input at the bottom.
+- **Typing layout:** prompt, timer and input share one compact panel; the timer is a ~48 px ring countdown beside the input (`RingTimer`), red for the last 5 s.
+- **Phone layout (390 wide):** that panel on top (so the keyboard can't cover the timer), height meter on the right edge, reveal card at the bottom.
 - **Website layout:** full-screen forest; prompt + input panel floats top-left, height/XP + tier ladder floats top-right.
 - **Results:** "Today you climbed to <level>", each answer with its bug and points, share button, countdown.
 - Bug sprites are 8×8 pixel grids (see `docs/sprites.md`); render as SVG rects with `shape-rendering="crispEdges"`.

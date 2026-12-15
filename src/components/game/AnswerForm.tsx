@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { MAX_GUESS_LENGTH } from "@/lib/guess/limits";
+import { RingTimer } from "./RingTimer";
 
 interface AnswerFormProps {
   value: string;
@@ -13,8 +14,8 @@ interface AnswerFormProps {
 }
 
 /**
- * Answer input with the timer beside it. Both sit at the bottom of the
- * screen, so the phone keyboard never covers the timer.
+ * Answer input with a ring timer beside it. Rendered inside the prompt card,
+ * which sits at the top of the screen, so the phone keyboard never covers it.
  */
 export function AnswerForm({
   value,
@@ -25,8 +26,6 @@ export function AnswerForm({
   message,
   suggestion,
 }: AnswerFormProps) {
-  const seconds = Math.ceil(secondsLeft);
-  const urgent = seconds <= 5;
   const input = useRef<HTMLInputElement>(null);
   // The suggestion is shown while it's still what's in the box.
   const suggesting = !!suggestion && value === suggestion;
@@ -38,43 +37,35 @@ export function AnswerForm({
 
   return (
     <form
-      className="flex flex-col gap-2 border-2 border-panel-border bg-panel/90 p-3"
+      className="mt-3 flex flex-col gap-2 border-t-2 border-panel-border pt-3"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit();
       }}
     >
+      <label htmlFor="answer" className="font-pixel text-xs text-ink-muted">
+        Your answer
+      </label>
+      <div className="flex items-center gap-3">
+        <input
+          id="answer"
+          ref={input}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          maxLength={MAX_GUESS_LENGTH}
+          autoFocus
+          autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="send"
+          className="min-w-0 flex-1 border-2 border-panel-border bg-sky px-3 py-2 text-ink outline-none focus:border-accent"
+        />
+        <RingTimer secondsLeft={secondsLeft} />
+      </div>
       <p aria-live="polite" className={`min-h-5 text-sm ${suggesting ? "text-accent" : "text-danger"}`}>
         {suggesting ? "Did you mean this? Press Enter to submit." : message}
       </p>
-      <div className="flex items-end gap-2">
-        <div className="flex flex-1 flex-col gap-1">
-          <label htmlFor="answer" className="font-pixel text-xs text-ink-muted">
-            Your answer
-          </label>
-          <input
-            id="answer"
-            ref={input}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            maxLength={MAX_GUESS_LENGTH}
-            autoFocus
-            autoComplete="off"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="send"
-            className="w-full border-2 border-panel-border bg-sky px-3 py-2 text-ink outline-none focus:border-accent"
-          />
-        </div>
-        <p
-          role="timer"
-          aria-label={`${seconds} seconds left`}
-          className={`w-12 py-2 text-center font-pixel text-lg ${urgent ? "text-danger" : "text-ink"}`}
-        >
-          {seconds}
-        </p>
-      </div>
       <button
         type="submit"
         disabled={pending || !value.trim()}

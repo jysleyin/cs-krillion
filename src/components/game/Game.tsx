@@ -252,28 +252,33 @@ export function Game() {
 
         {(state.phase === "playing" || state.phase === "reveal") && current && revealed && (
           <>
-            <PromptCard prompt={revealed} number={index + 1} total={state.prompts.length} />
-            <div className="flex-1 lg:hidden" />
-            {state.phase === "playing" ? (
-              <AnswerForm
-                key={current.id}
-                value={text}
-                onChange={setText}
-                onSubmit={() => void submit()}
-                secondsLeft={remaining}
-                pending={state.pending}
-                message={state.message}
-                suggestion={state.suggestion}
-              />
-            ) : (
-              showReveal && (
-                <RevealCard
-                  result={state.progress.results[current.id]}
-                  isLast={!nextUnanswered(state.prompts, state.progress)}
-                  onNext={next}
-                  busy={leaving}
+            {/* Prompt, timer and input share one panel at the top: the phone keyboard can't cover it. */}
+            <PromptCard prompt={revealed} number={index + 1} total={state.prompts.length}>
+              {state.phase === "playing" && (
+                <AnswerForm
+                  key={current.id}
+                  value={text}
+                  onChange={setText}
+                  onSubmit={() => void submit()}
+                  secondsLeft={remaining}
+                  pending={state.pending}
+                  message={state.message}
+                  suggestion={state.suggestion}
                 />
-              )
+              )}
+            </PromptCard>
+            {state.phase === "reveal" && (
+              <>
+                <div className="flex-1 lg:hidden" />
+                {showReveal && (
+                  <RevealCard
+                    result={state.progress.results[current.id]}
+                    isLast={!nextUnanswered(state.prompts, state.progress)}
+                    onNext={next}
+                    busy={leaving}
+                  />
+                )}
+              </>
             )}
           </>
         )}
