@@ -4,10 +4,12 @@
 //   loading → intro → playing ⇄ reveal → results
 //                 ↘ empty (no prompts today), error
 
+import { PROMPT_SECONDS } from "@/lib/game/timer";
+import type { StartedPrompt } from "@/lib/guess/handle-start";
 import type { TodayPrompt } from "@/lib/today/get-today";
 import { emptyProgress, type DayProgress, type PromptResult } from "./progress";
 
-export const PROMPT_SECONDS = 25;
+export { PROMPT_SECONDS };
 
 export type Phase = "loading" | "error" | "empty" | "intro" | "playing" | "reveal" | "results";
 
@@ -25,17 +27,22 @@ export interface GameState {
   suggestion: string | null;
 }
 
+// Prompts are revealed one at a time by the server (POST /api/start): the
+// Game component fetches the next one, then dispatches `start`/`next` (or
+// `loaded`, when resuming) with it.
 export type GameAction =
   | { type: "loadFailed"; message: string }
-  | { type: "loaded"; date: string; prompts: TodayPrompt[]; progress: DayProgress; now: number }
-  | { type: "start"; now: number }
+  | { type: "loaded"; date: string; prompts: TodayPrompt[]; progress: DayProgress; now: number; started?: StartedPrompt }
+  | { type: "start"; now: number; started: StartedPrompt }
+  | { type: "startFailed"; message: string }
   | { type: "submit" }
   | { type: "rejected"; suggestion?: string }
   | { type: "accepted"; result: Extract<PromptResult, { kind: "accepted" }> }
   | { type: "requestFailed"; message: string }
   | { type: "timeUp" }
   | { type: "missed" }
-  | { type: "next"; now: number };
+  /** `started`: the next prompt; leave out after the last one. */
+  | { type: "next"; now: number; started?: StartedPrompt };
 
 export const initialGameState: GameState = {
   phase: "loading",
@@ -60,19 +67,32 @@ export function secondsLeft(progress: DayProgress, promptId: number, now: number
   return Math.min(PROMPT_SECONDS, Math.max(0, PROMPT_SECONDS - (now - started) / 1000));
 }
 
-function startPrompt(state: GameState, promptId: number, now: number): GameState {
-  const startedAt = state.progress.startedAt[promptId] !== undefined
-    ? state.progress.startedAt
-    : { ...state.progress.startedAt, [promptId]: now };
+/** The prompt to resume after a reload (skipping the intro), if the day has begun. */
+export function promptToResume(prompts: TodayPrompt[], progress: DayProgress): TodayPrompt | undefined {
+  const next = nextUnanswered(prompts, progress);
+  if (!next) return undefined;
+  const begun = Object.keys(progress.results).length > 0 || progress.startedAt[next.id] !== undefined;
+  return begun ? next : undefined;
+}
+
+/** Play the prompt the server just revealed; its timer is the server's. */
+function startPrompt(state: GameState, started: StartedPrompt, now: number): GameState {
+  const id = started.promptId;
+  // Only the next unanswered prompt can be played.
+  if (nextUnanswered(state.prompts, state.progress)?.id !== id) return state;
   return {
     ...state,
     phase: "playing",
-    promptId,
+    promptId: id,
     message: null,
     pending: false,
     expired: false,
     suggestion: null,
-    progress: { ...state.progress, startedAt },
+    progress: {
+      ...state.progress,
+      startedAt: { ...state.progress.startedAt, [id]: now - (PROMPT_SECONDS - started.secondsLeft) * 1000 },
+      revealed: { ...state.progress.revealed, [id]: { text: started.text, category: started.category } },
+    },
   };
 }
 
@@ -105,18 +125,19 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         progress: action.progress,
       };
       if (action.prompts.length === 0) return { ...base, phase: "empty" };
-      const next = nextUnanswered(action.prompts, action.progress);
-      if (!next) return finish(base);
+      if (!nextUnanswered(action.prompts, action.progress)) return finish(base);
       // Resume mid-game after a reload; otherwise show the intro.
-      const begun = Object.keys(action.progress.results).length > 0 || action.progress.startedAt[next.id] !== undefined;
-      return begun ? startPrompt(base, next.id, action.now) : { ...base, phase: "intro" };
+      const intro: GameState = { ...base, phase: "intro" };
+      return action.started ? startPrompt(intro, action.started, action.now) : intro;
     }
 
     case "start": {
       if (state.phase !== "intro") return state;
-      const next = nextUnanswered(state.prompts, state.progress);
-      return next ? startPrompt(state, next.id, action.now) : finish(state);
+      return nextUnanswered(state.prompts, state.progress) ? startPrompt(state, action.started, action.now) : finish(state);
     }
+
+    case "startFailed":
+      return { ...state, phase: "error", message: action.message, pending: false };
 
     case "submit":
       return state.phase === "playing" && !state.pending
@@ -147,8 +168,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case "next": {
       if (state.phase !== "reveal") return state;
-      const next = nextUnanswered(state.prompts, state.progress);
-      return next ? startPrompt(state, next.id, action.now) : finish(state);
+      if (!nextUnanswered(state.prompts, state.progress)) return finish(state);
+      return action.started ? startPrompt(state, action.started, action.now) : state;
     }
   }
 }

@@ -62,18 +62,19 @@ Schema source of truth: `supabase/migrations/`. Questions are reusable content; 
 
 A question's history is the sum of `answer_counts` over every prompt with that `question_id`, so returning prompts keep their counts. Variations that share a pool share answers, not counts.
 
-Row Level Security: the public (anon) role can read only today's `prompts` (id, play_date, position, question_id) and today's `questions` (id, text, category). No public access to `answer_pools`, `answers`, `answer_counts` or `rejected_answers`.
+Row Level Security: the public (anon) role can read nothing, not even today's `prompts` or `questions`: question text is revealed one prompt at a time by `POST /api/start`, so the day can't be read ahead. Every route reads with the service role key on the server.
 
 ## API routes
 
-- `GET /api/today` → `{ date, prompts: [{ id, position, text, category }] }` (no answers); uses the public key so RLS applies, never cached (`no-store`)
-- `POST /api/guess` `{ promptId, text, deviceId }` → `{ accepted, answerId?, canonical?, tier?, points?, suggestion? }`; rate-limit per device and per IP; each device is counted at most once per prompt (SHA-256-hashed receipts in `guess_receipts`, purged after the day)
+- `GET /api/today` → `{ date, prompts: [{ id, position }] }`: ids and order only, no question text and no answers; never cached (`no-store`)
+- `POST /api/start` `{ promptId, deviceId }` → `{ promptId, text, category, secondsLeft }`: reveals one prompt and starts its 25 s timer on the server (`prompt_starts`, purged after the day). 409 until every earlier prompt is answered or out of time for that device. Calling it again resumes (after a reload) and never resets the clock. The client calls it only after the drop/return pan finishes
+- `POST /api/guess` `{ promptId, text, deviceId }` → `{ accepted, answerId?, canonical?, tier?, points?, suggestion? }`; 409 if the device hasn't started the prompt or more than 25 + 5 s (latency grace) have passed; rate-limit per device and per IP (shared with `/api/start`); each device is counted at most once per prompt (SHA-256-hashed receipts in `guess_receipts`, purged after the day)
 - `GET /api/final?date=YYYY-MM-DD` → `{ date, finalized, prompts: [{ promptId, answers: [{ answerId, tier, points }] }] }` for a past day (IDs only, never answer names; client recomputes the final score)
 - `GET`/`POST /api/finalize` (Vercel Cron sends GET; needs `Authorization: Bearer <CRON_SECRET>`) → finalize every past day that still has unscored answers (catches up on missed runs; safe to rerun), then `purge_guess_state()`. Optional `?date=` re-finalizes one past day
 
 ## Client state (localStorage)
 
-`deviceId`, and per date: matched answer IDs, provisional points, completed flag. Streaks computed locally. Next day, fetch `/api/final` and show yesterday's final score first.
+`deviceId`, and per date: matched answer IDs, provisional points, each prompt's revealed text (for results), completed flag. The timer's time left comes from the server, not from `localStorage`. Streaks computed locally. Next day, fetch `/api/final` and show yesterday's final score first.
 
 ## UI and art direction
 

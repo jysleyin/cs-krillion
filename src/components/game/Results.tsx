@@ -50,14 +50,14 @@ export function Results({ date, prompts, progress, streak }: ResultsProps) {
       </header>
 
       <ol className="flex flex-col gap-2">
-        {prompts.map((p) => {
+        {prompts.map((p, i) => {
           const r = progress.results[p.id];
           const info = r?.kind === "accepted" ? TIER_INFO[r.tier] : null;
           return (
             <li key={p.id} className="flex items-center gap-3 border-2 border-panel-border bg-panel p-3">
               <BugSprite tier={r?.kind === "accepted" ? r.tier : null} size={32} className="shrink-0" />
               <span className="flex-1">
-                <span className="block text-xs text-ink-muted">{p.text}</span>
+                <span className="block text-xs text-ink-muted">{progress.revealed[p.id]?.text ?? `Prompt ${i + 1}`}</span>
                 <span className="block text-sm text-ink">{r?.kind === "accepted" ? r.canonical : "Missed"}</span>
               </span>
               <span className="text-right text-sm">

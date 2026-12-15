@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchToday, postGuess } from "@/lib/play/api";
+import { fetchToday, postGuess, startPrompt } from "@/lib/play/api";
 
 const json = (status: number, body: unknown) =>
   vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
@@ -7,11 +7,16 @@ const json = (status: number, body: unknown) =>
 const GUESS = { promptId: 11, text: "JS", deviceId: "11111111-2222-4333-8444-555555555555" };
 
 describe("fetchToday", () => {
-  it("returns today's prompts", async () => {
-    const body = { date: "2027-01-04", prompts: [{ id: 1, position: 1, text: "Q", category: "CS" }] };
+  it("returns today's prompt ids and order", async () => {
+    const body = { date: "2027-01-04", prompts: [{ id: 1, position: 1 }] };
     const f = json(200, body);
     await expect(fetchToday(f)).resolves.toEqual(body);
     expect(f).toHaveBeenCalledWith("/api/today", { cache: "no-store" });
+  });
+
+  it("keeps only id and position", async () => {
+    const f = json(200, { date: "2027-01-04", prompts: [{ id: 1, position: 1, extra: "x" }] });
+    expect((await fetchToday(f)).prompts).toEqual([{ id: 1, position: 1 }]);
   });
 
   it("throws on an error status", async () => {
@@ -23,7 +28,47 @@ describe("fetchToday", () => {
   });
 });
 
+describe("startPrompt", () => {
+  const START = { promptId: 11, deviceId: GUESS.deviceId };
+  const STARTED = { promptId: 11, text: "Name a language", category: "CS", secondsLeft: 25 };
+
+  it("posts the prompt and device, and returns the revealed prompt", async () => {
+    const f = json(200, STARTED);
+    await expect(startPrompt(START, f)).resolves.toEqual({ kind: "started", prompt: STARTED });
+    expect(f).toHaveBeenCalledWith("/api/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(START),
+    });
+  });
+
+  it("passes on the server's reason for refusing", async () => {
+    const r = await startPrompt(START, json(409, { error: "Finish the earlier prompts first." }));
+    expect(r).toEqual({ kind: "failed", message: "Finish the earlier prompts first. Reload to try again." });
+  });
+
+  it.each([
+    ["another prompt", { ...STARTED, promptId: 12 }],
+    ["no text", { ...STARTED, text: undefined }],
+    ["too much time", { ...STARTED, secondsLeft: 99 }],
+  ])("fails on a bad response (%s)", async (_, body) => {
+    expect((await startPrompt(START, json(200, body))).kind).toBe("failed");
+  });
+
+  it("fails when the network is down", async () => {
+    const f = vi.fn(async () => {
+      throw new TypeError("offline");
+    });
+    expect((await startPrompt(START, f)).kind).toBe("failed");
+  });
+});
+
 describe("postGuess", () => {
+  it("reports the server's time-up refusal", async () => {
+    const r = await postGuess(GUESS, json(409, { error: "Time's up for this prompt." }));
+    expect(r).toEqual({ kind: "failed", message: "Time's up for this prompt." });
+  });
+
   it("sends the guess as JSON", async () => {
     const f = json(200, { accepted: false });
     await postGuess(GUESS, f);

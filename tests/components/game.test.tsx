@@ -9,9 +9,14 @@ import { gameDate, previousDate } from "@/lib/game/dates";
 
 const TODAY = gameDate();
 const PROMPTS = [
-  { id: 11, position: 1, text: "Name a programming language", category: "Programming languages" },
-  { id: 12, position: 2, text: "Name a database", category: "Databases" },
+  { id: 11, position: 1 },
+  { id: 12, position: 2 },
 ];
+/** Revealed one at a time by POST /api/start. */
+const QUESTIONS: Record<number, { text: string; category: string }> = {
+  11: { text: "Name a programming language", category: "Programming languages" },
+  12: { text: "Name a database", category: "Databases" },
+};
 
 type Answers = Record<string, { answerId: number; canonical: string; tier: string; points: number }>;
 const ANSWERS: Answers = {
@@ -25,12 +30,25 @@ let guesses: { promptId: number; text: string; deviceId: string }[];
 let guessStatus: number;
 let finalBody: unknown; // what GET /api/final returns (undefined → 404)
 let finalRequests: string[];
+/** The server's timers: promptId → epoch ms when this device started it. */
+let serverStarts: Map<number, number>;
+let startRequests: number[];
+let startRefusal: string | null; // POST /api/start answers 409 with this
 
 function fakeServer(today: unknown = { date: TODAY, prompts: PROMPTS }, todayStatus = 200) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       if (url === "/api/today") return Response.json(today, { status: todayStatus });
+      if (url === "/api/start") {
+        const { promptId } = JSON.parse(String(init?.body));
+        startRequests.push(promptId);
+        if (startRefusal) return Response.json({ error: startRefusal }, { status: 409 });
+        if (!serverStarts.has(promptId)) serverStarts.set(promptId, Date.now());
+        const elapsed = (Date.now() - serverStarts.get(promptId)!) / 1000;
+        const secondsLeft = Math.min(25, Math.max(0, 25 - elapsed));
+        return Response.json({ promptId, ...QUESTIONS[promptId], secondsLeft });
+      }
       if (url === "/api/guess") {
         const body = JSON.parse(String(init?.body));
         guesses.push(body);
@@ -49,7 +67,10 @@ function fakeServer(today: unknown = { date: TODAY, prompts: PROMPTS }, todaySta
   );
 }
 
+/** Saved progress from earlier in the day; its started timers are on the server too. */
 function saveDay(progress: Record<string, unknown>) {
+  const startedAt = (progress.startedAt ?? {}) as Record<string, number>;
+  for (const [id, ms] of Object.entries(startedAt)) serverStarts.set(Number(id), ms);
   localStorage.setItem(
     `edgecase:day:${TODAY}`,
     JSON.stringify({ date: TODAY, results: {}, startedAt: {}, completed: false, ...progress }),
@@ -73,6 +94,9 @@ beforeEach(() => {
   guessStatus = 200;
   finalBody = undefined;
   finalRequests = [];
+  serverStarts = new Map();
+  startRequests = [];
+  startRefusal = null;
 });
 
 afterEach(() => {
@@ -86,9 +110,15 @@ describe("Game", () => {
     const user = userEvent.setup();
     render(<Game />);
 
-    await user.click(await screen.findByRole("button", { name: "Drop to the roots" }));
-    expect(screen.getByRole("heading", { name: "Name a programming language" })).toBeTruthy();
+    const drop = await screen.findByRole("button", { name: "Drop to the roots" });
+    // Nothing is revealed before the drop: no prompt asked for, no question text.
+    expect(startRequests).toEqual([]);
+    expect(screen.queryByText("Name a programming language")).toBeNull();
+
+    await user.click(drop);
+    expect(await screen.findByRole("heading", { name: "Name a programming language" })).toBeTruthy();
     expect(screen.getByText("Prompt 1 of 2")).toBeTruthy();
+    expect(startRequests).toEqual([11]); // only the first one
     expect(screen.getByRole("timer").textContent).toBe("25");
 
     const input = screen.getByLabelText("Your answer");
@@ -102,11 +132,14 @@ describe("Game", () => {
     expect(screen.getByText("JavaScript: caught a ladybug on a branch.")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Next prompt" }));
-    expect(screen.getByRole("heading", { name: "Name a database" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Name a database" })).toBeTruthy();
     await user.type(screen.getByLabelText("Your answer"), "postgres{Enter}");
     await user.click(await screen.findByRole("button", { name: "See results" }));
 
     expect(screen.getByRole("heading", { name: "today you climbed" })).toBeTruthy();
+    // Results list the questions as they were revealed.
+    expect(screen.getByText("Name a programming language")).toBeTruthy();
+    expect(screen.getByText("Name a database")).toBeTruthy();
     expect(screen.getByText("70 out of 200 XP")).toBeTruthy(); // 2 prompts × 100
     expect(screen.getByText("Junior level")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
@@ -150,6 +183,24 @@ describe("Game", () => {
     render(<Game />);
     expect(await screen.findByRole("heading", { name: "Name a database" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Drop to the roots" })).toBeNull();
+  });
+
+  it("takes the time left from the server, not the saved progress", async () => {
+    saveDay({ startedAt: { "11": Date.now() } }); // the page thinks it has the full time…
+    serverStarts.set(11, Date.now() - 20_000); // …but the server started it 20 s ago
+    fakeServer();
+    render(<Game />);
+    await screen.findByRole("heading", { name: "Name a programming language" });
+    expect(Number(screen.getByRole("timer").textContent)).toBeLessThanOrEqual(5);
+  });
+
+  it("shows the server's reason when it won't reveal the next prompt", async () => {
+    startRefusal = "Finish the earlier prompts first.";
+    fakeServer();
+    const user = userEvent.setup();
+    render(<Game />);
+    await user.click(await screen.findByRole("button", { name: "Drop to the roots" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Finish the earlier prompts first.");
   });
 
   it("shows results straight away for a finished day", async () => {
