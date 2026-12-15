@@ -2,12 +2,13 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AnswerEntry } from "@/lib/game/match";
 import { isSeedTier } from "@/lib/game/tiers";
-import type { AcceptedRecord, GuessStore, PromptInfo } from "@/lib/guess/handle-guess";
+import type { AcceptedRecord, GuessStore, PromptInfo, PromptState } from "@/lib/guess/handle-guess";
+import type { DayPrompt, StartStore } from "@/lib/guess/handle-start";
 
-/** GuessStore backed by Supabase (service role). */
-export function supabaseGuessStore(db: SupabaseClient): GuessStore {
+/** The store methods POST /api/guess and POST /api/start share. */
+function sharedMethods(db: SupabaseClient) {
   return {
-    async checkRateLimit(key, limit, windowSeconds) {
+    async checkRateLimit(key: string, limit: number, windowSeconds: number) {
       const { data, error } = await db.rpc("check_rate_limit", {
         p_key: key,
         p_limit: limit,
@@ -16,6 +17,54 @@ export function supabaseGuessStore(db: SupabaseClient): GuessStore {
       if (error) throw new Error(`check_rate_limit: ${error.message}`);
       return data === true;
     },
+
+    async getDeviceDay(deviceHash: string, playDate: string): Promise<PromptState[]> {
+      const { data, error } = await db.rpc("device_prompt_state", {
+        p_device_hash: deviceHash,
+        p_play_date: playDate,
+      });
+      if (error) throw new Error(`device_prompt_state: ${error.message}`);
+      return ((data ?? []) as { prompt_id: number; elapsed_seconds: number | null; answered: boolean }[]).map((r) => ({
+        promptId: Number(r.prompt_id),
+        elapsedSeconds: r.elapsed_seconds === null ? null : Number(r.elapsed_seconds),
+        answered: r.answered === true,
+      }));
+    },
+  };
+}
+
+/** StartStore backed by Supabase (service role). */
+export function supabaseStartStore(db: SupabaseClient): StartStore {
+  return {
+    ...sharedMethods(db),
+
+    async getDayPrompts(playDate): Promise<DayPrompt[]> {
+      const { data, error } = await db
+        .from("prompts")
+        .select("id, position, questions(text, category)")
+        .eq("play_date", playDate)
+        .order("position");
+      if (error) throw new Error(`getDayPrompts: ${error.message}`);
+      return (data ?? []).flatMap((row) => {
+        const q = row.questions as unknown as { text: string; category: string } | null;
+        return q ? [{ id: row.id, position: row.position, text: q.text, category: q.category }] : [];
+      });
+    },
+
+    async startPrompt(promptId, deviceHash) {
+      const { data, error } = await db.rpc("start_prompt", { p_prompt_id: promptId, p_device_hash: deviceHash });
+      if (error) throw new Error(`start_prompt: ${error.message}`);
+      const elapsed = Number(data);
+      if (!Number.isFinite(elapsed)) throw new Error("start_prompt returned no time");
+      return elapsed;
+    },
+  };
+}
+
+/** GuessStore backed by Supabase (service role). */
+export function supabaseGuessStore(db: SupabaseClient): GuessStore {
+  return {
+    ...sharedMethods(db),
 
     async getPrompt(promptId): Promise<PromptInfo | null> {
       const { data, error } = await db

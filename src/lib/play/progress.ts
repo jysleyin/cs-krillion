@@ -15,11 +15,18 @@ export interface DayProgress {
   date: string;
   /** promptId → result */
   results: Record<string, PromptResult>;
-  /** promptId → epoch ms when its timer started (so a reload doesn't reset it) */
+  /** promptId → epoch ms when its timer started (from the server's time left) */
   startedAt: Record<string, number>;
+  /** promptId → the prompt's text, kept as the server reveals it (for results) */
+  revealed: Record<string, RevealedPrompt>;
   completed: boolean;
   /** Filled in the next day from GET /api/final. */
   final?: FinalScore;
+}
+
+export interface RevealedPrompt {
+  text: string;
+  category: string;
 }
 
 export interface FinalScore {
@@ -38,7 +45,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function emptyProgress(date: string): DayProgress {
-  return { date, results: {}, startedAt: {}, completed: false };
+  return { date, results: {}, startedAt: {}, revealed: {}, completed: false };
 }
 
 export function getDeviceId(store: KeyValueStore, newId: () => string = () => crypto.randomUUID()): string {
@@ -87,6 +94,14 @@ export function loadProgress(store: KeyValueStore, date: string): DayProgress {
   if (typeof r.startedAt === "object" && r.startedAt !== null) {
     for (const [id, v] of Object.entries(r.startedAt)) {
       if (typeof v === "number" && Number.isFinite(v)) progress.startedAt[id] = v;
+    }
+  }
+  if (typeof r.revealed === "object" && r.revealed !== null) {
+    for (const [id, v] of Object.entries(r.revealed)) {
+      const p = v as Record<string, unknown> | null;
+      if (p && typeof p.text === "string" && typeof p.category === "string") {
+        progress.revealed[id] = { text: p.text, category: p.category };
+      }
     }
   }
   progress.completed = r.completed === true;

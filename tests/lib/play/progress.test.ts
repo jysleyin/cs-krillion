@@ -54,6 +54,7 @@ describe("loadProgress / saveProgress", () => {
         "12": { kind: "missed" },
       },
       startedAt: { "11": 1000, "12": 2000 },
+      revealed: { "11": { text: "Name a language", category: "CS" } },
     });
     saveProgress(store, p);
     expect(loadProgress(store, "2027-01-04")).toEqual(p);
@@ -83,6 +84,7 @@ describe("loadProgress / saveProgress", () => {
           "3": "nope",
         },
         startedAt: { "1": "soon", "2": 5 },
+        revealed: { "1": { text: "Q" }, "2": { text: "Name a sort", category: "CS" }, "3": null },
         completed: "yes",
       }),
     );
@@ -90,6 +92,7 @@ describe("loadProgress / saveProgress", () => {
       date: "2027-01-04",
       results: { "2": { kind: "accepted", answerId: 2, canonical: "B", tier: "senior", points: 85 } },
       startedAt: { "2": 5 },
+      revealed: { "2": { text: "Name a sort", category: "CS" } },
       completed: false,
     });
   });

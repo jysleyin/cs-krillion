@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { StartedPrompt } from "@/lib/guess/handle-start";
 import {
   gameReducer,
   initialGameState,
   PROMPT_SECONDS,
+  promptToResume,
   secondsLeft,
   type GameAction,
   type GameState,
@@ -10,18 +12,33 @@ import {
 import { emptyProgress, type DayProgress } from "@/lib/play/progress";
 
 const PROMPTS = [
-  { id: 11, position: 1, text: "Name a language", category: "CS" },
-  { id: 12, position: 2, text: "Name a database", category: "CS" },
+  { id: 11, position: 1 },
+  { id: 12, position: 2 },
 ];
+const TEXTS: Record<number, string> = { 11: "Name a language", 12: "Name a database" };
 const JS = { kind: "accepted" as const, answerId: 1, canonical: "JavaScript", tier: "student" as const, points: 10 };
 
+/** What POST /api/start returns for a prompt. */
+const revealed = (promptId: number, secondsLeft = PROMPT_SECONDS): StartedPrompt => ({
+  promptId,
+  text: TEXTS[promptId],
+  category: "CS",
+  secondsLeft,
+});
+const startAt = (now: number): GameAction => ({ type: "start", now, started: revealed(11) });
+
 const run = (actions: GameAction[], from: GameState = initialGameState) => actions.reduce(gameReducer, from);
-const loaded = (progress: DayProgress = emptyProgress("2027-01-04"), prompts = PROMPTS): GameAction => ({
+const loaded = (
+  progress: DayProgress = emptyProgress("2027-01-04"),
+  prompts = PROMPTS,
+  started?: StartedPrompt,
+): GameAction => ({
   type: "loaded",
   date: "2027-01-04",
   prompts,
   progress,
   now: 5000,
+  started,
 });
 
 describe("loading", () => {
@@ -40,14 +57,26 @@ describe("loading", () => {
 
   it("resumes at the next unanswered prompt after a reload", () => {
     const p = { ...emptyProgress("2027-01-04"), results: { "11": JS }, startedAt: { "11": 1 } };
-    expect(run([loaded(p)])).toMatchObject({ phase: "playing", promptId: 12 });
+    expect(promptToResume(PROMPTS, p)?.id).toBe(12);
+    expect(run([loaded(p, PROMPTS, revealed(12))])).toMatchObject({ phase: "playing", promptId: 12 });
   });
 
-  it("resumes a started prompt without restarting its timer", () => {
+  it("resumes a started prompt with the server's time left", () => {
     const p = { ...emptyProgress("2027-01-04"), startedAt: { "11": 1234 } };
-    const s = run([loaded(p)]);
+    expect(promptToResume(PROMPTS, p)?.id).toBe(11);
+    const s = run([loaded(p, PROMPTS, revealed(11, 15))]);
     expect(s).toMatchObject({ phase: "playing", promptId: 11 });
-    expect(s.progress.startedAt["11"]).toBe(1234);
+    expect(s.progress.startedAt["11"]).toBe(5000 - 10_000); // 10 s already used
+    expect(secondsLeft(s.progress, 11, 5000)).toBe(15);
+  });
+
+  it("has nothing to resume on a fresh day", () => {
+    expect(promptToResume(PROMPTS, emptyProgress("2027-01-04"))).toBeUndefined();
+  });
+
+  it("shows the intro if a begun day loads without its prompt", () => {
+    const p = { ...emptyProgress("2027-01-04"), startedAt: { "11": 1 } };
+    expect(run([loaded(p)]).phase).toBe("intro");
   });
 
   it("goes straight to results when every prompt is answered", () => {
@@ -59,17 +88,28 @@ describe("loading", () => {
 });
 
 describe("playing", () => {
-  const playing = () => run([loaded(), { type: "start", now: 1000 }]);
+  const playing = () => run([loaded(), startAt(1000)]);
 
-  it("starts the first prompt and its timer", () => {
+  it("starts the first prompt and its timer, keeping its text", () => {
     const s = playing();
     expect(s).toMatchObject({ phase: "playing", promptId: 11 });
     expect(s.progress.startedAt).toEqual({ "11": 1000 });
+    expect(s.progress.revealed).toEqual({ "11": { text: "Name a language", category: "CS" } });
+  });
+
+  it("ignores a revealed prompt that isn't the next one", () => {
+    const intro = run([loaded()]);
+    expect(gameReducer(intro, { type: "start", now: 1, started: revealed(12) })).toBe(intro);
+  });
+
+  it("shows an error when the server won't reveal the prompt", () => {
+    const s = run([loaded(), { type: "startFailed", message: "Finish the earlier prompts first." }]);
+    expect(s).toMatchObject({ phase: "error", message: "Finish the earlier prompts first." });
   });
 
   it("ignores start outside the intro", () => {
     const s = playing();
-    expect(gameReducer(s, { type: "start", now: 9999 })).toBe(s);
+    expect(gameReducer(s, startAt(9999))).toBe(s);
   });
 
   it("marks a guess pending, and ignores a second submit meanwhile", () => {
@@ -119,7 +159,7 @@ describe("playing", () => {
 });
 
 describe("time running out", () => {
-  const playing = () => run([loaded(), { type: "start", now: 1000 }]);
+  const playing = () => run([loaded(), startAt(1000)]);
 
   it("records a miss when nothing was typed", () => {
     const s = run([{ type: "timeUp" }, { type: "missed" }], playing());
@@ -151,8 +191,9 @@ describe("time running out", () => {
 
 describe("moving on", () => {
   it("goes to the next prompt, then to results", () => {
-    let s = run([loaded(), { type: "start", now: 1000 }, { type: "submit" }, { type: "accepted", result: JS }]);
-    s = gameReducer(s, { type: "next", now: 2000 });
+    let s = run([loaded(), startAt(1000), { type: "submit" }, { type: "accepted", result: JS }]);
+    expect(gameReducer(s, { type: "next", now: 2000 })).toBe(s); // waits for the server's prompt
+    s = gameReducer(s, { type: "next", now: 2000, started: revealed(12) });
     expect(s).toMatchObject({ phase: "playing", promptId: 12, expired: false, message: null });
     expect(s.progress.startedAt["12"]).toBe(2000);
 

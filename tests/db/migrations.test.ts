@@ -49,7 +49,7 @@ beforeEach(async () => {
   await db.exec(`
     truncate public.answer_pools, public.questions, public.prompts, public.answers,
       public.answer_counts, public.rejected_answers, public.guess_receipts,
-      public.rate_limits restart identity cascade;
+      public.rate_limits, public.prompt_starts restart identity cascade;
 
     insert into public.answer_pools (name) values ('google');                       -- pool 1
     insert into public.questions (text, category) values ('Name a language', 'CS'); -- q1
@@ -166,15 +166,69 @@ describe("check_rate_limit", () => {
   });
 });
 
+const startPrompt = (prompt: number, hash: string) =>
+  as<{ elapsed: number }>("service_role", "select public.start_prompt($1, $2) as elapsed", [prompt, hash]).then(
+    (r) => Number(r.rows[0].elapsed),
+  );
+type State = { prompt_id: number; elapsed_seconds: number | null; answered: boolean };
+const deviceDay = (hash: string) =>
+  as<State>(
+    "service_role",
+    `select * from public.device_prompt_state($1, (now() at time zone 'America/New_York')::date)
+     order by prompt_id`,
+    [hash],
+  ).then((r) => r.rows.map((s) => ({ ...s, prompt_id: Number(s.prompt_id) })));
+
+describe("start_prompt", () => {
+  it("starts the timer once; calling again keeps the first start", async () => {
+    expect(await startPrompt(2, HASH_A)).toBeLessThan(1);
+    await db.exec(`update public.prompt_starts set started_at = now() - interval '10 seconds'`);
+    const elapsed = await startPrompt(2, HASH_A);
+    expect(elapsed).toBeGreaterThanOrEqual(10);
+    expect(elapsed).toBeLessThan(11);
+    const rows = await db.query("select * from public.prompt_starts");
+    expect(rows.rows).toHaveLength(1);
+  });
+
+  it("keeps devices separate", async () => {
+    await startPrompt(2, HASH_A);
+    await startPrompt(2, HASH_B);
+    const rows = await db.query("select * from public.prompt_starts");
+    expect(rows.rows).toHaveLength(2);
+  });
+
+  it("rejects a device hash that isn't a SHA-256 hex digest", async () => {
+    await expect(startPrompt(2, "nope")).rejects.toThrow(/check constraint/);
+  });
+});
+
+describe("device_prompt_state", () => {
+  it("lists the day's prompts with this device's starts and answers", async () => {
+    await startPrompt(2, HASH_A);
+    await accept(2, 1, HASH_A);
+    await startPrompt(3, HASH_B); // another device
+    const day = await deviceDay(HASH_A);
+    expect(day.map((s) => [s.prompt_id, s.elapsed_seconds === null, s.answered])).toEqual([
+      [2, false, true],
+      [3, true, false],
+    ]);
+    expect(day[0].elapsed_seconds).toBeLessThan(1);
+  });
+});
+
 describe("purge_guess_state", () => {
-  it("removes past receipts and old counters, keeps today's", async () => {
+  it("removes past receipts, starts and old counters, keeps today's", async () => {
     await accept(1, 1, HASH_A); // past prompt
     await accept(2, 1, HASH_A); // today
+    await startPrompt(1, HASH_A);
+    await startPrompt(2, HASH_A);
     await db.exec(`insert into public.rate_limits (key, window_start, count)
       values ('old', now() - interval '2 days', 5), ('new', now(), 1)`);
     await as("service_role", "select public.purge_guess_state()");
     const receipts = await db.query("select prompt_id from public.guess_receipts");
     expect(receipts.rows).toEqual([{ prompt_id: 2 }]);
+    const starts = await db.query("select prompt_id from public.prompt_starts");
+    expect(starts.rows).toEqual([{ prompt_id: 2 }]);
     const limits = await db.query("select key from public.rate_limits");
     expect(limits.rows).toEqual([{ key: "new" }]);
   });
@@ -188,6 +242,11 @@ describe("access rules", () => {
     "answer_pools",
     "guess_receipts",
     "rate_limits",
+    "prompt_starts",
+    // Question text is revealed one prompt at a time by POST /api/start,
+    // so even today's prompts and questions are server-only.
+    "prompts",
+    "questions",
   ];
 
   for (const role of ["anon", "authenticated"]) {
@@ -200,20 +259,13 @@ describe("access rules", () => {
       await denied(role, "select public.record_rejected_answer(2, 'x')");
       await denied(role, "select public.check_rate_limit('k', 5, 60)");
       await denied(role, "select public.purge_guess_state()");
+      await denied(role, "select public.start_prompt(2, $1)", [HASH_A]);
+      await denied(role, "select * from public.device_prompt_state($1, current_date)", [HASH_A]);
     });
 
-    it(`${role} reads only today's prompts and questions`, async () => {
-      const r = await as<{ position: number; text: string }>(
-        role,
-        `select p.position, q.text from public.prompts p
-         join public.questions q on q.id = p.question_id order by p.position`,
-      );
-      expect(r.rows).toEqual([
-        { position: 1, text: "Name a language" },
-        { position: 2, text: "Name a Google acquisition" },
-      ]);
-      await denied(role, "select * from public.prompts");
-      await denied(role, "select pool_id from public.questions");
+    it(`${role} cannot read even today's question text`, async () => {
+      await denied(role, "select id, play_date, position, question_id from public.prompts");
+      await denied(role, "select id, text, category from public.questions");
     });
   }
 
@@ -226,7 +278,7 @@ describe("access rules", () => {
   });
 
   it("service_role can read and write every table", async () => {
-    for (const t of [...PRIVATE, "prompts", "questions"]) {
+    for (const t of PRIVATE) {
       await expect(as("service_role", `select * from public.${t}`)).resolves.toBeDefined();
     }
   });

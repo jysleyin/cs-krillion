@@ -1,10 +1,10 @@
 import { connection } from "next/server";
-import { publicClient } from "@/lib/supabase/public";
+import { serviceClient } from "@/lib/supabase/server";
 import { getToday, type PromptRow } from "@/lib/today/get-today";
 
-// GET /api/today → { date, prompts: [{ id, position, text, category }] }
-// Uses the public key: Row Level Security limits it to today's prompts, and
-// answer lists are never reachable from here.
+// GET /api/today → { date, prompts: [{ id, position }] }
+// Ids and order only: question text is revealed one prompt at a time by
+// POST /api/start, so the whole day can't be read ahead.
 export async function GET() {
   // Always run per request: a prerendered or cached copy would serve
   // yesterday's prompts after midnight.
@@ -12,13 +12,14 @@ export async function GET() {
 
   try {
     const today = await getToday({
-      async listPrompts() {
-        const { data, error } = await publicClient()
+      async listPrompts(date) {
+        const { data, error } = await serviceClient()
           .from("prompts")
-          .select("id, play_date, position, questions(text, category)")
+          .select("id, play_date, position")
+          .eq("play_date", date)
           .order("position");
         if (error) throw new Error(error.message);
-        return (data ?? []) as unknown as PromptRow[];
+        return (data ?? []) as PromptRow[];
       },
     });
     return Response.json(today, { headers: { "Cache-Control": "no-store" } });

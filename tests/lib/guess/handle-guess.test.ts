@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { AnswerEntry } from "@/lib/game/match";
+import { GUESS_GRACE_SECONDS, PROMPT_SECONDS } from "@/lib/game/timer";
 import {
   handleGuess,
   MAX_GUESS_LENGTH,
@@ -25,6 +26,20 @@ class FakeStore implements GuessStore {
   rejected = new Map<string, number>(); // `${promptId}:${raw}`
   rateCounts = new Map<string, number>();
   calls: string[] = [];
+  /** `${promptId}:${deviceHash}` → seconds since the device started the prompt */
+  elapsed = new Map<string, number>();
+  /** Elapsed seconds for prompts not in `elapsed`; null = not started. */
+  defaultElapsed: number | null = 1;
+
+  async getDeviceDay(deviceHash: string, playDate: string) {
+    return [...this.prompts.values()]
+      .filter((p) => p.playDate === playDate)
+      .map((p) => ({
+        promptId: p.id,
+        elapsedSeconds: this.elapsed.get(`${p.id}:${deviceHash}`) ?? this.defaultElapsed,
+        answered: this.receipts.has(`${p.id}:${deviceHash}`),
+      }));
+  }
 
   async checkRateLimit(key: string, limit: number) {
     this.calls.push(`rate:${key.split(":")[0]}`);
@@ -216,6 +231,34 @@ describe("handleGuess", () => {
     expect((await guess("JavaScript")).status).toBe(200);
     ctx.now = new Date("2026-12-14T05:00:00Z");
     expect((await guess("JavaScript")).status).toBe(403);
+  });
+
+  describe("server-side timer", () => {
+    it("refuses a guess for a prompt the device hasn't started", async () => {
+      store.defaultElapsed = null;
+      const r = await guess("JavaScript");
+      expect(r).toEqual({ status: 409, body: { error: "Start this prompt first." }, headers: undefined });
+      expect(store.counts.size).toBe(0);
+    });
+
+    it(`accepts a guess up to ${PROMPT_SECONDS + GUESS_GRACE_SECONDS} s after the start (latency grace)`, async () => {
+      store.elapsed.set(`1:${await sha256Hex(DEVICE)}`, PROMPT_SECONDS + GUESS_GRACE_SECONDS);
+      expect((await guess("JavaScript")).body).toMatchObject({ accepted: true });
+    });
+
+    it("refuses a guess once time is up, without counting or logging it", async () => {
+      store.elapsed.set(`1:${await sha256Hex(DEVICE)}`, PROMPT_SECONDS + GUESS_GRACE_SECONDS + 0.5);
+      for (const text of ["JavaScript", "Cobol"]) {
+        expect(await guess(text)).toMatchObject({ status: 409, body: { error: "Time's up for this prompt." } });
+      }
+      expect(store.counts.size).toBe(0);
+      expect(store.rejected.size).toBe(0);
+    });
+
+    it("keeps each device's clock separate", async () => {
+      store.elapsed.set(`1:${await sha256Hex(DEVICE)}`, 60);
+      expect((await guess("JavaScript", 1, OTHER_DEVICE)).status).toBe(200);
+    });
   });
 
   describe("rate limiting", () => {

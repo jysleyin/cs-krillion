@@ -6,9 +6,9 @@ import { playSound } from "@/lib/audio/sfx";
 import { Scene } from "@/components/scene/Scene";
 import { TierLadder } from "@/components/scene/TierLadder";
 import { previousDate } from "@/lib/game/dates";
-import { fetchFinal, fetchToday, postGuess } from "@/lib/play/api";
+import { fetchFinal, fetchToday, postGuess, startPrompt } from "@/lib/play/api";
 import { finalScore, hasScore } from "@/lib/play/final";
-import { gameReducer, initialGameState, nextUnanswered, secondsLeft } from "@/lib/play/game-state";
+import { gameReducer, initialGameState, nextUnanswered, promptToResume, secondsLeft } from "@/lib/play/game-state";
 import {
   completedDates,
   getDeviceId,
@@ -59,30 +59,50 @@ export function Game() {
     return () => list.forEach(clearTimeout);
   }, []);
 
-  // Load today's prompts and any saved progress.
+  // Load today's prompt list and any saved progress. Mid-game (after a
+  // reload), the server re-reveals the current prompt with its time left.
   useEffect(() => {
     let cancelled = false;
-    deviceId.current = getDeviceId(localStorage);
-    fetchToday()
-      .then((today) => {
-        if (cancelled) return;
-        setNow(Date.now());
-        void loadYesterday(today.date, () => cancelled, setYesterday);
-        dispatch({
-          type: "loaded",
-          date: today.date,
-          prompts: today.prompts,
-          progress: loadProgress(localStorage, today.date),
-          now: Date.now(),
-        });
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) dispatch({ type: "loadFailed", message: err instanceof Error ? err.message : String(err) });
+    const device = getDeviceId(localStorage);
+    deviceId.current = device;
+    (async () => {
+      const today = await fetchToday();
+      if (cancelled) return;
+      void loadYesterday(today.date, () => cancelled, setYesterday);
+      const progress = loadProgress(localStorage, today.date);
+      const resume = promptToResume(today.prompts, progress);
+      const outcome = resume ? await startPrompt({ promptId: resume.id, deviceId: device }) : null;
+      if (cancelled) return;
+      if (outcome?.kind === "failed") return dispatch({ type: "loadFailed", message: outcome.message });
+      setNow(Date.now());
+      dispatch({
+        type: "loaded",
+        date: today.date,
+        prompts: today.prompts,
+        progress,
+        now: Date.now(),
+        started: outcome?.prompt,
       });
+    })().catch((err: unknown) => {
+      if (!cancelled) dispatch({ type: "loadFailed", message: err instanceof Error ? err.message : String(err) });
+    });
     return () => {
       cancelled = true;
     };
   }, []);
+
+  /** Ask the server for the next prompt (starting its timer), then play it. */
+  const reveal = useCallback(
+    async (kind: "start" | "next") => {
+      const target = nextUnanswered(state.prompts, state.progress);
+      if (!target || !deviceId.current) return dispatch({ type: "next", now: Date.now() });
+      const outcome = await startPrompt({ promptId: target.id, deviceId: deviceId.current });
+      setNow(Date.now());
+      if (outcome.kind === "failed") return dispatch({ type: "startFailed", message: outcome.message });
+      dispatch({ type: kind, now: Date.now(), started: outcome.prompt });
+    },
+    [state.prompts, state.progress],
+  );
 
   // Save progress whenever it changes.
   useEffect(() => {
@@ -163,45 +183,44 @@ export function Game() {
     lastPhase.current = state.phase;
   }, [state.phase]);
 
+  // The prompt is requested only once the pan is over: the server starts its
+  // timer when it reveals the text.
   const start = () => {
     if (dropping) return;
-    const go = () => {
-      setDropping(false);
-      setNow(Date.now());
-      dispatch({ type: "start", now: Date.now() });
-    };
     playSound("drop");
-    if (panMs === 0) return go();
     setDropping(true);
+    const go = () => void reveal("start").finally(() => setDropping(false));
+    if (panMs === 0) return go();
     later(panMs, go);
   };
 
   const next = () => {
     if (leaving) return;
     const isLast = !nextUnanswered(state.prompts, state.progress);
-    if (!isLast) playSound("next");
-    const go = () => {
-      setLeaving(false);
-      setText("");
-      setNow(Date.now());
-      dispatch({ type: "next", now: Date.now() });
-    };
-    // Back down to the roots before the next timer starts (not after the last).
-    if (panMs === 0 || isPhone || isLast || !climbed) return go();
+    if (isLast) return dispatch({ type: "next", now: Date.now() });
+    playSound("next");
     setLeaving(true);
+    const go = () => {
+      setText("");
+      void reveal("next").finally(() => setLeaving(false));
+    };
+    // Back down to the roots before the next timer starts (phones snap instead).
+    if (panMs === 0 || isPhone || !climbed) return go();
     later(panMs, go);
   };
 
   const caught = useMemo(() => caughtTiers(state.progress), [state.progress]);
   const camera = cameraFor(state, { dropping, leaving });
   const meters = metersFor(camera);
-  // While playing the camera only moves for that reset, so on phones it jumps.
-  const moveMs = isPhone && state.phase === "playing" ? 0 : panMs;
+  // On phones the reset to the roots jumps: while leaving (the next prompt is
+  // being fetched) and while playing, when the camera only moves for that reset.
+  const moveMs = isPhone && (leaving || state.phase === "playing") ? 0 : panMs;
   const inGame = state.phase === "playing" || state.phase === "reveal" || state.phase === "results";
   const onResults = state.phase === "results";
 
   const current = state.prompts.find((p) => p.id === state.promptId);
   const index = current ? state.prompts.indexOf(current) : -1;
+  const revealed = current ? state.progress.revealed[current.id] : undefined;
 
   return (
     <>
@@ -231,9 +250,9 @@ export function Game() {
           />
         )}
 
-        {(state.phase === "playing" || state.phase === "reveal") && current && (
+        {(state.phase === "playing" || state.phase === "reveal") && current && revealed && (
           <>
-            <PromptCard prompt={current} number={index + 1} total={state.prompts.length} />
+            <PromptCard prompt={revealed} number={index + 1} total={state.prompts.length} />
             <div className="flex-1 lg:hidden" />
             {state.phase === "playing" ? (
               <AnswerForm

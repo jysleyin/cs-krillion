@@ -1,7 +1,7 @@
-import type { TodayPrompt } from "@/lib/today/get-today";
+import type { RevealedPrompt } from "@/lib/play/progress";
 
 interface PromptCardProps {
-  prompt: TodayPrompt;
+  prompt: RevealedPrompt;
   number: number;
   total: number;
 }
