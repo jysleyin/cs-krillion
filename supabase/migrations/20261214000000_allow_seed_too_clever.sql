@@ -4,7 +4,8 @@
 -- fewer than 1% of players give it once the question has 200 plays (in
 -- src/lib/game/scoring.ts). Play data still detects Too Clever on its own.
 
-alter table public.answers drop constraint answers_seed_tier_check;
+-- if exists: the live database had this constraint dropped by hand already.
+alter table public.answers drop constraint if exists answers_seed_tier_check;
 
 comment on type public.tier is
   'Tiers, lowest to highest. Any tier can be a seed tier; too_clever is also assigned from play data.';
